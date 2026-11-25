@@ -56,6 +56,13 @@ def _apply_filter(data, filter_type='all', ll=None, ul=None, sigma=None):
         if ul is not None:
             data = data[data <= ul]
         return data
+    elif filter_type == 'fail_data':
+        fail_mask = np.zeros(len(data), dtype=bool)
+        if ll is not None:
+            fail_mask |= (data < ll)
+        if ul is not None:
+            fail_mask |= (data > ul)
+        return data[fail_mask]
     elif filter_type == 'filter_by_sigma':
         return data
     return data
@@ -90,17 +97,10 @@ def _calc_param_stats(values, ll, ul, exec_qty):
 
 def _calc_hist_edges(filtered_all, ll, ul):
     NUM_BINS = 50
-    if len(filtered_all) > 1:
+    if len(filtered_all) >= 1:
         gmin = float(np.min(filtered_all))
         gmax = float(np.max(filtered_all))
-        if gmin == gmax:
-            center = gmin
-            half = abs(center) * 0.5 if center != 0 else 0.5
-            gmin = center - half
-            gmax = center + half
-            _, edges = np.histogram(filtered_all, bins=NUM_BINS, range=(gmin, gmax))
-            return edges, False, None, None
-        elif ll is not None and ul is not None and ll != ul and (gmin < ll or gmax > ul):
+        if ll is not None and ul is not None and ll < ul and (gmin < ll or gmax > ul):
             exceeds = True
             n_below, n_mid, n_above = 10, 30, 10
             ll_bin_idx = n_below
@@ -116,11 +116,22 @@ def _calc_hist_edges(filtered_all, ll, ul):
             edges_above = np.linspace(ul, right_bound, n_above + 1)
             edges = np.concatenate([edges_below, edges_mid[1:], edges_above[1:]])
             return edges, True, ll_bin_idx, ul_bin_idx
+        elif gmin == gmax:
+            center = gmin
+            half = abs(center) * 0.5 if center != 0 else 0.5
+            gmin = center - half
+            gmax = center + half
+            _, edges = np.histogram(filtered_all, bins=NUM_BINS, range=(gmin, gmax))
+            return edges, False, None, None
         else:
             _, edges = np.histogram(filtered_all, bins=NUM_BINS, range=(gmin, gmax))
             return edges, False, None, None
     else:
-        edges = np.linspace(0, 1, NUM_BINS + 1)
+        if ll is not None and ul is not None and ll < ul:
+            margin = (ul - ll) * 0.1
+            edges = np.linspace(ll - margin, ul + margin, NUM_BINS + 1)
+        else:
+            edges = np.linspace(0, 1, NUM_BINS + 1)
         return edges, False, None, None
 
 

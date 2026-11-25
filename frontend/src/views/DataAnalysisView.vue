@@ -441,6 +441,21 @@ const YieldRenderer = (p: any) => {
   return `<div style="width: 100%;"><span style="color: ${color}; font-weight: ${fw};">${val.toFixed(2)}%</span></div>`;
 }
 
+const TestYieldRenderer = (p: any) => {
+  const val = p.value;
+  if (val == null || Number.isNaN(Number(val))) return `<div style="width: 100%;"><span style="color: #64748b;">-</span></div>`;
+  const num = Number(val);
+  let color = 'green';
+  let fw = 'normal';
+  if (num < 80) {
+    color = 'red';
+    fw = 'bold';
+  } else if (num < 95) {
+    color = 'orange';
+  }
+  return `<div style="width: 100%;"><span style="color: ${color}; font-weight: ${fw};">${num.toFixed(2)}%</span></div>`;
+}
+
 function formatWaferRanges(waferIds: (string|number)[]): string {
   const nums: number[] = []
   const nonNums: string[] = []
@@ -781,7 +796,7 @@ const page = ref(1)
 const pageSize = ref(200)
 const gridFiltersStr = ref("")
 
-const binDisplayMode = ref<'count' | 'pct'>('count')
+const binDisplayMode = ref<'count' | 'pct'>('pct')
 const sylMode = ref(0)
 const sylBtnDisabled = computed(() => {
   return !filters.osat_name && !filters.product_name && !filters.lot_id && !filters.wafer_id && !filters.program && !filters.test_date_from && !filters.test_date_to
@@ -945,6 +960,39 @@ const detailColDefs = computed<any[]>(() => {
         }
         return null;
       }
+    },
+    {
+      field: 'ink_loss',
+      headerName: 'ink_loss',
+      width: 90,
+      type: 'numericColumn',
+      valueGetter: (p: any) => {
+        if (!p.data) return null;
+        if (p.data.ink_loss != null) return Number(p.data.ink_loss);
+        const tot = Number(p.data.total) || 0;
+        const bin66 = Number(p.data.sbin66) || 0;
+        return tot > 0 ? Number(((bin66 / tot) * 100).toFixed(2)) : 0;
+      },
+      valueFormatter: (p: any) => {
+        if (p.value == null || Number.isNaN(Number(p.value))) return '';
+        return Number(p.value).toFixed(2) + '%';
+      }
+    },
+    {
+      field: 'test_yield',
+      headerName: 'TestYield',
+      width: 95,
+      type: 'numericColumn',
+      valueGetter: (p: any) => {
+        if (!p.data) return null;
+        if (p.data.test_yield != null) return Number(p.data.test_yield);
+        const y = Number(p.data.yield_rate) || 0;
+        const tot = Number(p.data.total) || 0;
+        const bin66 = Number(p.data.sbin66) || 0;
+        const inkLoss = tot > 0 ? Number(((bin66 / tot) * 100).toFixed(2)) : 0;
+        return Number((y + inkLoss).toFixed(2));
+      },
+      cellRenderer: TestYieldRenderer
     },
     { field: 'program', headerName: 'Test Program', width: 315, filter: 'agTextColumnFilter', floatingFilter: true, filterParams: { filterOptions: ['contains'], maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true, },
     { field: 'mp_tester', headerName: 'MP Tester', width: 110, filter: 'agTextColumnFilter', floatingFilter: true, filterParams: { filterOptions: ['contains'], maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true, },

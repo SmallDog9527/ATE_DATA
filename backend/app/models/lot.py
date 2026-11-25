@@ -48,6 +48,8 @@ class Lot(Base):
     beginning_time = Column(DateTime)
     ending_time = Column(DateTime)
     finish_date = Column(DateTime)
+    total_testing_time = Column(Float, nullable=True)
+    idle_time = Column(Float, nullable=True)
 
     # 文件存储
     data_source = Column(Enum(DataSource), default=DataSource.manual)

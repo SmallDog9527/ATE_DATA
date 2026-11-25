@@ -13,11 +13,13 @@ lbs_acco_parser.py  —  LBS log2csv 转换格式专用解析器（STS8200）
 
 import re
 import os
+import zipfile
 import pandas as pd
 from datetime import datetime
 from typing import Optional
 from app.services.parsers.base import ParsedData
 from app.services.parsers.identity import resolve_lot_wafer
+from app.services.parsers.acco_parser import parse_duration_to_hours
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -57,6 +59,12 @@ META_KEYS: dict[str, list[str]] = {
     ],
     'tester_id': [
         '[TesterID]', 'Tester ID:', 'Data collected on station,',
+    ],
+    'total_testing_time': [
+        'Total Testing Time:', 'Total Testing Time', '[Total Testing Time]',
+    ],
+    'idle_time': [
+        'Idle Time:', 'Idle Time', '[Idle Time]',
     ],
 }
 
@@ -399,10 +407,17 @@ def parse_lbs(filepath: str, tester: str) -> ParsedData:
     result = ParsedData(tester='STS8200')
 
     try:
-        with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-            raw_lines = f.readlines()
+        if filepath.lower().endswith('.zip'):
+            with zipfile.ZipFile(filepath, 'r') as zf:
+                csv_members = [m for m in zf.namelist() if m.lower().endswith('.csv')]
+                target_member = csv_members[0] if csv_members else zf.namelist()[0]
+                with zf.open(target_member) as f:
+                    raw_lines = [line.decode('utf-8', errors='ignore') for line in f.readlines()]
+        else:
+            with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+                raw_lines = f.readlines()
     except Exception as e:
-        result.error = f"文件读取失败: {e}"
+        result.error = f"File read failed: {e}"
         return result
 
     # ── 1. 列密度定位数据起始行 ───────────────────────────────────
@@ -419,6 +434,8 @@ def parse_lbs(filepath: str, tester: str) -> ParsedData:
     result.beginning_time = meta.get('beginning_time')
     result.ending_time    = meta.get('ending_time')
     result.handler        = meta.get('handler')
+    result.total_testing_time = parse_duration_to_hours(meta.get('total_testing_time'))
+    result.idle_time          = parse_duration_to_hours(meta.get('idle_time'))
 
     # ── 测试时间综合提取 ─────────────────────────────────────────
     _test_date_str: Optional[str] = None
@@ -608,11 +625,16 @@ def parse_lbs(filepath: str, tester: str) -> ParsedData:
 
     df = df.dropna(subset=['SITE_NUM']).reset_index(drop=True)
 
-    has_coords = (
-        x_col is not None and
-        df['X_COORD'].notna().any() and
-        ((df['X_COORD'] != 0) | (df['Y_COORD'] != 0)).any()
+    # Require at least one valid in-range non-zero wafer coordinate (exclude -32768 / (0, 0) sentinels)
+    valid_coord_mask = (
+        df['X_COORD'].notna() &
+        (df['X_COORD'].abs() <= 999) &
+        (
+            (df['X_COORD'] != 0) |
+            (df['Y_COORD'].notna() & (df['Y_COORD'] != 0) & (df['Y_COORD'].abs() <= 999))
+        )
     )
+    has_coords = (x_col is not None and bool(valid_coord_mask.any()))
 
     # ── 8. 测试阶段识别 ───────────────────────────────────────────
     from app.services.parsers.detector import detect_test_stage

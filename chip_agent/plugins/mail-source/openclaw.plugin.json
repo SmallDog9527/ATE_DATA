@@ -1,0 +1,17 @@
+{
+  "id": "mail-source",
+  "name": "Mail Source",
+  "description": "Outlook/IMAP 邮件读取、相关性判断、分类、简报、任务提取",
+  "version": "1.0.0",
+  "kind": "extension",
+  "contracts": {
+    "tools": [
+      "mail_search",
+      "mail_daily_briefing",
+      "mail_get_detail",
+      "mail_create_task",
+      "mail_list_tasks",
+      "mail_send_reply"
+    ]
+  }
+}

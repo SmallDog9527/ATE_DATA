@@ -1,0 +1,77 @@
+{
+  "username": "",
+  "password": "",
+  "datatype": "0",
+  "api_url": "http://aistudio.halomicro.com/v1",
+  "api_key": "",
+  "model": "glm-5.2",
+  "agent_name": "ChipAgent",
+  "system_prompt": "你是芯片测试工程师助手，帮助用户查询和分析测试数据。\n\n",
+  "temperature": "0.7",
+  "external_apis": [
+    {
+      "name": "langcat",
+      "url": "https://api.longcat.chat/v1",
+      "model": "LongCat-2.0",
+      "key": ""
+    }
+  ],
+  "vision_api": {
+    "enabled": true,
+    "url": "http://192.168.12.170:8083/v1",
+    "model": "glm-ocr"
+  },
+  "security": {
+    "allowed_commands": [
+      "python",
+      "python3",
+      "pip",
+      "pip3",
+      "git",
+      "ls",
+      "dir",
+      "cat",
+      "type",
+      "head",
+      "more",
+      "find",
+      "grep",
+      "echo",
+      "cd",
+      "pwd",
+      "wc",
+      "sort",
+      "uniq",
+      "cut",
+      "wc"
+    ],
+    "command_timeout": 30,
+    "command_max_output": 50000,
+    "python_timeout": 60,
+    "python_max_output": 30000,
+    "require_confirm_outside_whitelist": true
+  },
+  "agent": {
+    "max_rounds": 20,
+    "max_execution_time": 300,
+    "tool_timeout": 30,
+    "preemptive_wrap_up_round": 15,
+    "max_tool_output": 50000,
+    "context_max_tokens": 80000,
+    "context_keep_recent": 20
+  },
+  "sandbox": {
+    "enabled": true,
+    "trusted_ai_hosts": [
+      "aistudio.halomicro.com",
+      "halomicro.com"
+    ],
+    "sandbox_dir": "",
+    "default_mode": "any_access",
+    "max_cpu_seconds": 30,
+    "max_memory_mb": 512,
+    "max_processes": 4
+  },
+  "programRoot": "",
+  "context_window": 0
+}

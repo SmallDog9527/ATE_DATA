@@ -1,0 +1,7 @@
+- insert:
+    - id: evolution-source
+      name: '@chipagent/evolution-plugin/dist/adapters/deepseek-harness/index.js'
+      config:
+        enabled: true
+        scanIntervalMinutes: 10
+        autoSkillThreshold: 3

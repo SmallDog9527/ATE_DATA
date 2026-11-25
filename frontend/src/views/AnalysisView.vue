@@ -52,6 +52,7 @@
             <span class="value">{{ formatDate(lotInfo.test_date) }}</span>
         </div>
         <div class="info-item-actions">
+          <button class="btn-bin" @click="openAiAnalysis">🤖 AI分析{{ selectedParams.length ? ` (${selectedParams.length})` : '' }}</button>
           <button class="btn-bin" @click="openBinAnalysis">📊 BIN分析</button>
           <button 
             class="btn-bin" 
@@ -189,7 +190,7 @@
       <!-- 右侧内容区 -->
       <div class="content-area">
         <!-- 参数表格 -->
-        <div class="table-area">
+        <div class="table-area" ref="tableAreaRef">
           <ag-grid-vue
             class="ag-theme-alpine"
             :theme="'legacy'"
@@ -200,28 +201,58 @@
             :suppressRowClickSelection="true"
             style="width:100%;height:100%"
             @grid-ready="onGridReady"
+            @selection-changed="onSelectionChanged"
             @cell-clicked="onCellClicked"
+            @cell-mouse-down="onCellMouseDown"
+            @cell-mouse-over="onCellMouseOver"
+            @body-scroll="updateRangeHighlight"
             @cell-value-changed="onCellValueChanged"
             :isExternalFilterPresent="isExternalFilterPresent"
             :doesExternalFilterPass="doesExternalFilterPass"
           />
+          <div v-if="copyToast" class="copy-toast">{{ copyToast }}</div>
         </div>
       </div>
     </div>
+
+    <AiDataAnalysisPanel
+      ref="aiPanelRef"
+      :targetKey="`lot_${lotId}`"
+      modeType="single"
+      :lotInfo="lotInfo"
+      :testItems="testItems"
+      :selectedParams="selectedParams"
+      :options="options"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, nextTick, computed } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AgGridVue } from 'ag-grid-vue3'
 import * as echarts from 'echarts'
 import api from '@/api'
 import { fmtDateTz } from '@/utils/dateUtils'
+import AiDataAnalysisPanel from '@/components/AiDataAnalysisPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
 const lotId = ref<number>(Number(route.params.id))
+
+const selectedParams = ref<any[]>([])
+const aiPanelRef = ref<any>(null)
+
+function onSelectionChanged() {
+  if (!gridApi.value) return
+  selectedParams.value = gridApi.value.getSelectedRows
+    ? gridApi.value.getSelectedRows()
+    : gridApi.value.getSelectedNodes().map((n: any) => n.data)
+}
+
+function openAiAnalysis() {
+  aiPanelRef.value?.openOrTriggerAnalysis()
+}
 
 const openBinAnalysis = () => {
   const url = router.resolve(`/lot/${lotId.value}/bin`).href
@@ -278,6 +309,9 @@ const defaultColDef = {
   sortable: true,
   filter: true,
   minWidth: 80,
+  cellClassRules: {
+    'cell-range-selected': (params: any) => isCellInSelectedRange(params.node?.rowIndex, params.column?.getColId?.())
+  }
 }
 
 const columnDefs = computed(() => {
@@ -432,6 +466,7 @@ const columnDefs = computed(() => {
 
       baseDefs.push({
         headerName: 'Mean_%',
+        colId: 'mean_pct',
         width: 100,
         valueGetter: (params: any) => {
           const delta = params.getValue('mean_delta');
@@ -991,7 +1026,258 @@ async function handleExport() {
 
 
 
+const tableAreaRef = ref<HTMLElement | null>(null)
+const selectionRange = ref<{
+  startRow: number
+  endRow: number
+  startColId: string
+  endColId: string
+} | null>(null)
+const isSelecting = ref(false)
+const hasDragged = ref(false)
+let dragStartPos = { x: 0, y: 0 }
+const copyToast = ref('')
+let copyToastTimer: any = null
+
+function showCopyToast(msg: string) {
+  copyToast.value = msg
+  if (copyToastTimer) clearTimeout(copyToastTimer)
+  copyToastTimer = setTimeout(() => {
+    copyToast.value = ''
+  }, 1800)
+}
+
+function getDisplayedColumnOrder(): any[] {
+  if (!gridApi.value || typeof gridApi.value.getAllDisplayedColumns !== 'function') return []
+  return gridApi.value.getAllDisplayedColumns() || []
+}
+
+function isCellInSelectedRange(rowIndex: number | null | undefined, colId: string | null | undefined): boolean {
+  if (!selectionRange.value || rowIndex === null || rowIndex === undefined || !colId) return false
+  const minRow = Math.min(selectionRange.value.startRow, selectionRange.value.endRow)
+  const maxRow = Math.max(selectionRange.value.startRow, selectionRange.value.endRow)
+  if (rowIndex < minRow || rowIndex > maxRow) return false
+
+  const cols = getDisplayedColumnOrder()
+  if (!cols.length) return colId === selectionRange.value.startColId
+  const startIdx = cols.findIndex((c: any) => c.getColId() === selectionRange.value?.startColId)
+  const endIdx = cols.findIndex((c: any) => c.getColId() === selectionRange.value?.endColId)
+  const targetIdx = cols.findIndex((c: any) => c.getColId() === colId)
+  if (startIdx === -1 || endIdx === -1 || targetIdx === -1) return false
+  const minCol = Math.min(startIdx, endIdx)
+  const maxCol = Math.max(startIdx, endIdx)
+  return targetIdx >= minCol && targetIdx <= maxCol
+}
+
+function updateRangeHighlight() {
+  if (!tableAreaRef.value) return
+  const cells = tableAreaRef.value.querySelectorAll('.ag-cell')
+  cells.forEach((cellEl) => {
+    const el = cellEl as HTMLElement
+    const colId = el.getAttribute('col-id')
+    const rowEl = el.closest('.ag-row') as HTMLElement | null
+    const rowIndexAttr = rowEl?.getAttribute('row-index')
+    const rowIndex = rowIndexAttr !== null && rowIndexAttr !== undefined ? Number(rowIndexAttr) : null
+    if (rowIndex !== null && !Number.isNaN(rowIndex) && colId && isCellInSelectedRange(rowIndex, colId)) {
+      el.classList.add('cell-range-selected')
+    } else {
+      el.classList.remove('cell-range-selected')
+    }
+  })
+}
+
+function onCellMouseDown(params: any) {
+  const mouseEvent = params.event as MouseEvent | undefined
+  if (!mouseEvent || mouseEvent.button !== 0) return
+  const target = mouseEvent.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.closest('.ag-selection-checkbox'))) {
+    return
+  }
+  const rowIndex = params.node?.rowIndex
+  const colId = params.column?.getColId?.()
+  if (rowIndex === null || rowIndex === undefined || !colId) return
+
+  if (mouseEvent.shiftKey && selectionRange.value) {
+    selectionRange.value.endRow = rowIndex
+    selectionRange.value.endColId = colId
+    isSelecting.value = true
+    hasDragged.value = true
+  } else {
+    isSelecting.value = true
+    hasDragged.value = false
+    dragStartPos = { x: mouseEvent.clientX, y: mouseEvent.clientY }
+    selectionRange.value = {
+      startRow: rowIndex,
+      endRow: rowIndex,
+      startColId: colId,
+      endColId: colId,
+    }
+  }
+  updateRangeHighlight()
+}
+
+function onCellMouseOver(params: any) {
+  if (!isSelecting.value || !selectionRange.value) return
+  const mouseEvent = params.event as MouseEvent | undefined
+  if (mouseEvent && mouseEvent.buttons !== undefined && (mouseEvent.buttons & 1) === 0) {
+    isSelecting.value = false
+    return
+  }
+  const rowIndex = params.node?.rowIndex
+  const colId = params.column?.getColId?.()
+  if (rowIndex === null || rowIndex === undefined || !colId) return
+
+  if (rowIndex !== selectionRange.value.startRow || colId !== selectionRange.value.startColId) {
+    hasDragged.value = true
+  }
+  if (rowIndex !== selectionRange.value.endRow || colId !== selectionRange.value.endColId) {
+    selectionRange.value.endRow = rowIndex
+    selectionRange.value.endColId = colId
+    updateRangeHighlight()
+  }
+}
+
+function onWindowMouseUp(e: MouseEvent) {
+  if (!isSelecting.value) return
+  const dist = Math.hypot(e.clientX - dragStartPos.x, e.clientY - dragStartPos.y)
+  if (dist > 5) {
+    hasDragged.value = true
+  }
+  isSelecting.value = false
+  if (hasDragged.value) {
+    setTimeout(() => {
+      hasDragged.value = false
+    }, 80)
+  }
+}
+
+function getFormattedCellText(rowNode: any, column: any): string {
+  if (!rowNode || !column) return ''
+  const colDef = column.getColDef ? column.getColDef() : column
+  const resolveColValue = (colOrKey: any): any => {
+    let targetCol = colOrKey
+    if (typeof colOrKey === 'string') {
+      const cols = getDisplayedColumnOrder()
+      targetCol = cols.find((c: any) => c.getColId() === colOrKey || c.getColDef?.()?.field === colOrKey)
+    }
+    const targetDef = targetCol?.getColDef ? targetCol.getColDef() : targetCol
+    if (!targetDef) return rowNode.data?.[colOrKey]
+    if (typeof targetDef.valueGetter === 'function') {
+      return targetDef.valueGetter({
+        data: rowNode.data,
+        node: rowNode,
+        colDef: targetDef,
+        column: targetCol,
+        api: gridApi.value,
+        getValue: (fieldKey: string) => resolveColValue(fieldKey),
+      })
+    }
+    if (targetDef.field) {
+      return rowNode.data?.[targetDef.field]
+    }
+    return undefined
+  }
+
+  const rawValue = resolveColValue(column)
+  if (typeof colDef.valueFormatter === 'function') {
+    const formatted = colDef.valueFormatter({
+      value: rawValue,
+      data: rowNode.data,
+      node: rowNode,
+      colDef,
+      column,
+      api: gridApi.value,
+    })
+    return formatted === null || formatted === undefined ? '' : String(formatted)
+  }
+  return rawValue === null || rawValue === undefined ? '' : String(rawValue)
+}
+
+function copyTextToClipboard(text: string): Promise<void> {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopyText(text))
+  }
+  return fallbackCopyText(text)
+}
+
+function fallbackCopyText(text: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.left = '-9999px'
+      ta.style.top = '0'
+      document.body.appendChild(ta)
+      ta.focus()
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+      resolve()
+    } catch (err) {
+      reject(err)
+    }
+  })
+}
+
+function onWindowKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && selectionRange.value) {
+    selectionRange.value = null
+    updateRangeHighlight()
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+    const activeEl = document.activeElement as HTMLElement | null
+    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+      return
+    }
+    const nativeSel = window.getSelection()?.toString()
+    if (nativeSel && nativeSel.trim().length > 0) {
+      return
+    }
+    if (!selectionRange.value || !gridApi.value) return
+
+    const cols = getDisplayedColumnOrder()
+    if (!cols.length) return
+    const startIdx = cols.findIndex((c: any) => c.getColId() === selectionRange.value?.startColId)
+    const endIdx = cols.findIndex((c: any) => c.getColId() === selectionRange.value?.endColId)
+    if (startIdx === -1 || endIdx === -1) return
+
+    const minCol = Math.min(startIdx, endIdx)
+    const maxCol = Math.max(startIdx, endIdx)
+    const minRow = Math.min(selectionRange.value.startRow, selectionRange.value.endRow)
+    const maxRow = Math.max(selectionRange.value.startRow, selectionRange.value.endRow)
+
+    const lines: string[] = []
+    for (let r = minRow; r <= maxRow; r++) {
+      const rowNode = gridApi.value.getDisplayedRowAtIndex(r)
+      if (!rowNode) continue
+      const rowCells: string[] = []
+      for (let c = minCol; c <= maxCol; c++) {
+        rowCells.push(getFormattedCellText(rowNode, cols[c]))
+      }
+      lines.push(rowCells.join('\t'))
+    }
+
+    if (lines.length > 0) {
+      e.preventDefault()
+      const rowCount = lines.length
+      const colCount = maxCol - minCol + 1
+      copyTextToClipboard(lines.join('\n')).then(() => {
+        showCopyToast(`已复制 ${rowCount} 行 × ${colCount} 列`)
+      })
+    }
+  }
+}
+
 function onCellClicked(params: any) {
+  if (hasDragged.value || params.event?.shiftKey) return
+  if (selectionRange.value) {
+    const isMultiCell =
+      selectionRange.value.startRow !== selectionRange.value.endRow ||
+      selectionRange.value.startColId !== selectionRange.value.endColId
+    if (isMultiCell) return
+  }
   // 只有 TestItem 列才跳转
   if (params.colDef.field !== 'item_name') return;
 
@@ -1047,6 +1333,8 @@ async function resumeExportTask(taskId: string) {
 }
 
 onMounted(async () => {
+  window.addEventListener('mouseup', onWindowMouseUp)
+  window.addEventListener('keydown', onWindowKeyDown)
   await fetchLotInfo()
   await fetchItems()
   const savedTaskId = sessionStorage.getItem(`analysis_export_task_${lotId.value}`)
@@ -1054,6 +1342,12 @@ onMounted(async () => {
     exportTaskId.value = savedTaskId
     await resumeExportTask(savedTaskId)
   }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('mouseup', onWindowMouseUp)
+  window.removeEventListener('keydown', onWindowKeyDown)
+  if (copyToastTimer) clearTimeout(copyToastTimer)
 })
 </script>
 
@@ -1216,6 +1510,8 @@ onMounted(async () => {
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  position: relative;
+  user-select: none;
 }
 .ag-theme-alpine {
   --ag-font-size: 13px;
@@ -1228,6 +1524,23 @@ onMounted(async () => {
 :deep(.editable-cell) {
   background-color: #f6ffed !important;
   cursor: pointer;
+}
+:deep(.ag-cell.cell-range-selected) {
+  background-color: rgba(24, 144, 255, 0.18) !important;
+  box-shadow: inset 0 0 0 1px rgba(24, 144, 255, 0.45);
+}
+.copy-toast {
+  position: absolute;
+  bottom: 16px;
+  right: 24px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 99;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .save-report-btn {

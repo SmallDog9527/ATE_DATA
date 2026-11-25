@@ -34,6 +34,7 @@ UPLOAD_DIR = os.path.expanduser(settings.UPLOAD_DIR)
 PERSIST_EXPORT_DIR = os.path.join(os.path.dirname(UPLOAD_DIR), "export_results")
 CUSTOM_LIMITS_DIR = os.path.join(os.path.dirname(UPLOAD_DIR), "custom_limits")
 ITEM_COMMENTS_DIR = os.path.join(os.path.dirname(UPLOAD_DIR), "item_comments")
+AI_ANALYSIS_DIR = os.path.join(os.path.dirname(UPLOAD_DIR), "ai_analysis")
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
@@ -44,6 +45,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 os.makedirs(EXPORT_RESULT_DIR, exist_ok=True)
 os.makedirs(CUSTOM_LIMITS_DIR, exist_ok=True)
 os.makedirs(ITEM_COMMENTS_DIR, exist_ok=True)
+os.makedirs(AI_ANALYSIS_DIR, exist_ok=True)
 
 @router.get("/lot/{lot_id}/items_summary")
 def get_test_items_summary(
@@ -1950,6 +1952,8 @@ def get_lot_info(lot_id: int, db: Session = Depends(get_db)):
         "wafer_id": lot.wafer_id,
         "test_machine": lot.test_machine,
         "handler": lot.handler,
+        "mp_tester": lot.mp_tester,
+        "probecard": lot.probecard,
         "data_type": lot.data_type,
         "station_count": lot.station_count,
         "die_count": lot.die_count,
@@ -2133,6 +2137,61 @@ def get_wafer_bin_map(
     result = temp_df.to_dict('records')
 
     return {"data": result, "has_map": True}
+
+
+@router.get("/ink_rules")
+def get_available_ink_rules():
+    """Return metadata for all registered OSAT wafer ink rules."""
+    from app.services.ink_rules import DEFAULT_INK_RULE_ID, list_ink_rules
+
+    return {
+        "default_rule_id": DEFAULT_INK_RULE_ID,
+        "rules": list_ink_rules(),
+    }
+
+
+@router.get("/lot/{lot_id}/ink_preview")
+def get_lot_ink_preview(
+    lot_id: int,
+    rule_id: str = Query("chipmore"),
+    data_range: str = Query("final"),
+    db: Session = Depends(get_db),
+):
+    """Evaluate an OSAT ink rule on the full wafer map of a CP lot."""
+    from app.services.ink_rules import evaluate_ink_rule
+
+    lot = db.query(Lot).filter(Lot.id == lot_id).first()
+    if not lot or not lot.parquet_path:
+        raise HTTPException(status_code=404, detail="Lot or wafer data not found")
+
+    if not os.path.exists(lot.parquet_path):
+        raise HTTPException(status_code=404, detail="Wafer parquet file not found")
+
+    df = pd.read_parquet(lot.parquet_path)
+    if lot.data_type != "CP" or "X_COORD" not in df.columns or "Y_COORD" not in df.columns:
+        raise HTTPException(status_code=400, detail="Ink rules require CP wafer map coordinates")
+
+    df = df.dropna(subset=["X_COORD", "Y_COORD", "SOFT_BIN"])
+    if data_range == "final":
+        df = df.drop_duplicates(subset=["X_COORD", "Y_COORD"], keep="last")
+    elif data_range == "original":
+        df = df.drop_duplicates(subset=["X_COORD", "Y_COORD"], keep="first")
+
+    coords = {
+        (int(round(x)), int(round(y))): int(b)
+        for x, y, b in zip(df["X_COORD"], df["Y_COORD"], df["SOFT_BIN"])
+    }
+    pass_bins = set(_get_pass_bins(lot_id, db))
+
+    try:
+        ink_result = evaluate_ink_rule(rule_id=rule_id, coords=coords, pass_bins=pass_bins)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    payload = ink_result.to_dict()
+    payload["pass_bins"] = sorted(list(pass_bins))
+    payload["data_range"] = data_range
+    return payload
 
 
 @router.get("/lot/{lot_id}/bin_summary")
@@ -2570,14 +2629,20 @@ def get_param_data(
         all_histogram = {"counts": [0] * NUM_BINS, "edges": global_edges_list}
 
     # scatter：用过滤后的全部数据（带坐标），idx 用全局序号
+    # Helper for fail_data scatter filtering (out-of-limit values only)
+    def _is_fail_val(v: float) -> bool:
+        return (ll is not None and v < ll) or (ul is not None and v > ul)
+
     all_scatter = []
     all_wafer_map = []
     if 'X_COORD' in df.columns and 'Y_COORD' in df.columns:
         coord_df = df[[param_name, 'SITE_NUM', 'X_COORD', 'Y_COORD']].dropna(subset=[param_name])
         # 坐标去重已在上面完成，这里直接用
         for i, (idx, row) in enumerate(coord_df.iterrows()):
-            all_scatter.append({"idx": int(i), "val": float(row[param_name])})
-            all_wafer_map.append({"x": int(row['X_COORD']), "y": int(row['Y_COORD']), "val": float(row[param_name]), "site": int(row['SITE_NUM'])})
+            val_f = float(row[param_name])
+            if filter_type != 'fail_data' or _is_fail_val(val_f):
+                all_scatter.append({"idx": int(i), "val": val_f})
+            all_wafer_map.append({"x": int(row['X_COORD']), "y": int(row['Y_COORD']), "val": val_f, "site": int(row['SITE_NUM'])})
         # 散点图最值下采样
         target_points = 2000
         if len(all_scatter) > target_points:
@@ -2602,7 +2667,10 @@ def get_param_data(
     else:
         # 无坐标：仅 scatter，无 wafer_map
         valid_all_series = df[param_name].dropna()
-        all_scatter = [{"idx": int(i), "val": float(v)} for i, v in enumerate(valid_all_series.values)]
+        if filter_type == 'fail_data':
+            all_scatter = [{"idx": int(i), "val": float(v)} for i, v in enumerate(valid_all_series.values) if _is_fail_val(float(v))]
+        else:
+            all_scatter = [{"idx": int(i), "val": float(v)} for i, v in enumerate(valid_all_series.values)]
         target_points = 2000
         if len(all_scatter) > target_points:
             num_buckets = target_points // 2
@@ -2641,7 +2709,10 @@ def get_param_data(
 
         # Scatter数据：使用向量化列表推导式，比 iterrows 快 40 倍以上
         valid_series = site_df[param_name].dropna()
-        scatter = [{"idx": int(i), "val": float(v)} for i, v in zip(valid_series.index, valid_series.values)]
+        if filter_type == 'fail_data':
+            scatter = [{"idx": int(i), "val": float(v)} for i, v in zip(valid_series.index, valid_series.values) if _is_fail_val(float(v))]
+        else:
+            scatter = [{"idx": int(i), "val": float(v)} for i, v in zip(valid_series.index, valid_series.values)]
         
         # 散点图最值下采样：如果点数超过 2000，使用分桶最值抽样，保留 100% 异常值同时缩减数据量
         target_points = 2000
@@ -2707,6 +2778,101 @@ def get_param_data(
         "ll_bin_index": ll_bin_index,
         "ul_bin_index": ul_bin_index,
         "sites": result_data,
+    }
+
+
+@router.get("/lot/{lot_id}/coord_params")
+def get_coord_params(
+    lot_id: int,
+    x: int = Query(...),
+    y: int = Query(...),
+    param_names: str = Query(""),
+    db: Session = Depends(get_db),
+):
+    """
+    Fetch all test run values (including retests, without deduplication) at a given (X, Y)
+    wafer coordinate for the specified parameter names.
+    """
+    lot = db.query(Lot).filter(Lot.id == lot_id).first()
+    if not lot or not lot.parquet_path or not os.path.exists(lot.parquet_path):
+        raise HTTPException(status_code=404, detail="Data file not found on server")
+
+    try:
+        import pyarrow.parquet as pq
+        parquet_file = pq.ParquetFile(lot.parquet_path)
+        available_cols = set(parquet_file.schema.names)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read Parquet schema: {e}")
+
+    if 'X_COORD' not in available_cols or 'Y_COORD' not in available_cols:
+        return {"x": x, "y": y, "test_count": 0, "runs": []}
+
+    requested = []
+    seen = set()
+    for raw_name in param_names.split(","):
+        name = raw_name.strip()
+        if name and name not in seen:
+            seen.add(name)
+            requested.append(name)
+
+    valid_param_cols = [p for p in requested if p in available_cols]
+    cols_to_load = ['X_COORD', 'Y_COORD']
+    if 'SITE_NUM' in available_cols:
+        cols_to_load.append('SITE_NUM')
+    if 'SOFT_BIN' in available_cols:
+        cols_to_load.append('SOFT_BIN')
+    for p in valid_param_cols:
+        if p not in cols_to_load:
+            cols_to_load.append(p)
+
+    try:
+        df = pd.read_parquet(lot.parquet_path, columns=cols_to_load)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read Parquet data: {e}")
+
+    x_series = pd.to_numeric(df['X_COORD'], errors='coerce')
+    y_series = pd.to_numeric(df['Y_COORD'], errors='coerce')
+    matched = df[(x_series == x) & (y_series == y)]
+
+    runs = []
+    for run_idx, (_, row) in enumerate(matched.iterrows(), start=1):
+        site_val = None
+        if 'SITE_NUM' in matched.columns and pd.notna(row['SITE_NUM']):
+            try:
+                site_val = int(row['SITE_NUM'])
+            except Exception:
+                site_val = None
+
+        soft_bin_val = None
+        if 'SOFT_BIN' in matched.columns and pd.notna(row['SOFT_BIN']):
+            try:
+                soft_bin_val = int(row['SOFT_BIN'])
+            except Exception:
+                soft_bin_val = None
+
+        vals = {}
+        for p in requested:
+            if p in valid_param_cols and pd.notna(row[p]):
+                try:
+                    fv = float(row[p])
+                    vals[p] = fv if np.isfinite(fv) else None
+                except Exception:
+                    vals[p] = None
+            else:
+                vals[p] = None
+
+        runs.append({
+            "run_index": run_idx,
+            "site": site_val,
+            "soft_bin": soft_bin_val,
+            "values": vals,
+        })
+
+    return {
+        "x": x,
+        "y": y,
+        "test_count": len(runs),
+        "runs": runs,
     }
 
 
@@ -4140,15 +4306,8 @@ def get_multi_lot_param_hist(
 
     all_arr = np.array(all_values_combined)
 
-    # 使用 calc_hist_edges 获得与 ParamView 一致的 exceeds_limit 逻辑
-    if len(all_arr) > 1:
-        global_edges, exceeds_limit, ll_bin_index, ul_bin_index = calc_hist_edges(all_arr, ll, ul)
-    else:
-        NUM_BINS = 50
-        global_edges = np.linspace(0, 1, NUM_BINS + 1)
-        exceeds_limit = False
-        ll_bin_index = None
-        ul_bin_index = None
+    # Use calc_hist_edges unconditionally to handle 0/1-point and out-of-limit data consistently with ParamView
+    global_edges, exceeds_limit, ll_bin_index, ul_bin_index = calc_hist_edges(all_arr, ll, ul)
 
     global_edges_list = [round(float(e), 6) for e in global_edges.tolist()]
 
@@ -4166,6 +4325,8 @@ def get_multi_lot_param_hist(
             "filename": lot.filename,
             "wafer_id": lot.wafer_id or "",
             "lot_id_str": lot.lot_id or "",
+            "mp_tester": lot.mp_tester or "",
+            "probecard": lot.probecard or "",
             "counts": counts_list,
             "histogram": {
                 "counts": counts_list,
@@ -4975,3 +5136,60 @@ def export_trim_optimization(
         headers={"Content-Disposition": f'attachment; filename="{quote(filename)}"'},
     )
 
+
+
+class AiAnalysisResultPayload(BaseModel):
+    session_id: Optional[str] = None
+    analyzed_at: Optional[str] = None
+    title: Optional[str] = None
+    selected_params: Optional[List[str]] = None
+    content_markdown: str = ""
+    deliverables: Optional[List[dict]] = None
+
+
+def _sanitize_ai_target_key(raw_key: str) -> str:
+    import re
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "_", (raw_key or "").strip())
+    return cleaned[:120] or "default"
+
+
+@router.get("/ai_result/{target_key}")
+def get_latest_ai_analysis_result(target_key: str):
+    """Return the latest saved AI analysis result for a given lot or multi-lot view key."""
+    import json
+    safe_key = _sanitize_ai_target_key(target_key)
+    filepath = os.path.join(AI_ANALYSIS_DIR, f"{safe_key}.json")
+    if not os.path.isfile(filepath):
+        return {"exists": False, "result": None}
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict) or not data.get("content_markdown"):
+            return {"exists": False, "result": None}
+        return {"exists": True, "result": data}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to read AI analysis result: {exc}")
+
+
+@router.post("/ai_result/{target_key}")
+def save_latest_ai_analysis_result(target_key: str, payload: AiAnalysisResultPayload):
+    """Persist and overwrite the latest AI analysis result for a given lot or multi-lot view key."""
+    import json
+    safe_key = _sanitize_ai_target_key(target_key)
+    filepath = os.path.join(AI_ANALYSIS_DIR, f"{safe_key}.json")
+    record = {
+        "target_key": safe_key,
+        "session_id": payload.session_id or "",
+        "analyzed_at": payload.analyzed_at or datetime.now(timezone.utc).isoformat(),
+        "title": payload.title or "",
+        "selected_params": payload.selected_params or [],
+        "content_markdown": payload.content_markdown or "",
+        "deliverables": payload.deliverables or [],
+    }
+    try:
+        os.makedirs(AI_ANALYSIS_DIR, exist_ok=True)
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(record, f, ensure_ascii=False, indent=2)
+        return {"ok": True, "result": record}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to save AI analysis result: {exc}")

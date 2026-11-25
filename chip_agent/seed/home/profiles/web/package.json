@@ -1,0 +1,20 @@
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "@memtensor/memos-local-plugin": "^2.0.17",
+    "@chipagent/mail-source-plugin": "file:../../../plugins/mail-source",
+    "@chipagent/evolution-plugin": "file:../../../plugins/evolution-source"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@memtensor/memos-local-plugin",
+        "@chipagent/mail-source-plugin",
+        "@chipagent/evolution-plugin"
+      ]
+    }
+  }
+}

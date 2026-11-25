@@ -1052,6 +1052,412 @@
         </div>
       </div>
 
+      <!-- ═══════════════════════════════════════ -->
+      <!-- Anti + VPN 代理与节点配置 (仅管理员可见) -->
+      <!-- ═══════════════════════════════════════ -->
+      <div v-if="authStore.isAdmin" class="settings-card">
+        <div class="settings-card-header" @click="antiVpnExpanded = !antiVpnExpanded">
+          <div class="settings-card-title">
+            <span class="settings-icon">🛡️</span>
+            <span>Anti + VPN 代理与节点配置</span>
+            <span :class="['badge', antiVpnOverview.enabled ? 'green' : 'gray']" style="margin-left:8px">
+              {{ antiVpnOverview.enabled ? '已开启' : '已关闭' }}
+            </span>
+            <span v-if="antiVpnOverview.health.singbox_online" class="badge blue" style="margin-left:6px">
+              sing-box {{ antiVpnOverview.health.singbox_version || '在线' }}
+            </span>
+            <span v-else class="badge red" style="margin-left:6px">sing-box 离线</span>
+            <span v-if="antiVpnOverview.health.antigravity_online" class="badge purple" style="margin-left:6px">
+              Antigravity 在线
+            </span>
+            <span v-else class="badge gray" style="margin-left:6px">Antigravity 离线</span>
+            <span v-if="activeVpnNode?.last_delay_ms != null" class="badge green" style="margin-left:6px">
+              {{ activeVpnNode.last_delay_ms }} ms
+            </span>
+          </div>
+          <span class="collapse-arrow">{{ antiVpnExpanded ? '▲' : '▼' }}</span>
+        </div>
+
+        <div v-if="antiVpnExpanded" class="settings-card-body">
+          <!-- 总开关与服务状态 -->
+          <div class="anti-vpn-top-bar">
+            <div class="anti-vpn-switch-box">
+              <label class="anti-vpn-switch" :class="{ disabled: antiVpnToggling }">
+                <input
+                  type="checkbox"
+                  :checked="antiVpnOverview.enabled"
+                  :disabled="antiVpnToggling"
+                  @change="toggleAntiVpn(!antiVpnOverview.enabled)"
+                />
+                <span class="anti-vpn-slider"></span>
+              </label>
+              <div>
+                <div style="font-weight:600; font-size:14px; color:#1e293b;">
+                  Anti + VPN 总开关（仅 Admin 可操作）
+                </div>
+                <div style="font-size:12px; color:#64748b; margin-top:2px;">
+                  开启后 Antigravity-Manager 出站流量经由 sing-box 当前 VPN 节点转发，并同步启用 AI 网关供应商。
+                </div>
+              </div>
+            </div>
+
+            <div class="anti-vpn-meta-actions">
+              <a
+                :href="antigravityConsoleUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-sm"
+                style="text-decoration:none; display:inline-flex; align-items:center; gap:4px;"
+              >
+                🔗 打开 Antigravity 控制台 ({{ antiVpnOverview.antigravity_public_port }})
+              </a>
+              <button type="button" class="btn-sm" @click="loadAntiVpnOverview" :disabled="antiVpnLoading">
+                {{ antiVpnLoading ? '刷新中...' : '🔄 刷新状态' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="anti-vpn-endpoint-hint">
+            <span>内部 AI 网关地址：<code>{{ antiVpnOverview.antigravity_url }}/v1</code></span>
+            <span v-if="antiVpnOverview.updated_by" style="margin-left:14px; color:#94a3b8;">
+              最近操作：{{ antiVpnOverview.updated_by }}（{{ fmtDate(antiVpnOverview.updated_at || undefined) }}）
+            </span>
+          </div>
+
+          <div v-if="antiVpnMsg" :class="['msg', antiVpnMsg.ok ? 'success' : 'error']" style="margin-top:10px;">
+            {{ antiVpnMsg.text }}
+          </div>
+
+          <!-- 节点导入与更换 -->
+          <div class="anti-vpn-section">
+            <div class="anti-vpn-section-header">
+              <div>
+                <div class="anti-vpn-section-title">📥 导入 / 更换 VPN 节点（sing-box JSON）</div>
+                <div class="anti-vpn-section-sub">支持完整 sing-box 配置文件 JSON、单个 outbound 节点 JSON 或节点数组 JSON</div>
+              </div>
+              <div class="anti-vpn-import-btns">
+                <input
+                  ref="antiVpnFileInput"
+                  type="file"
+                  accept=".json,application/json"
+                  style="display:none"
+                  @change="handleVpnFileChange"
+                />
+                <button type="button" class="btn-sm" @click="triggerVpnFileUpload" :disabled="antiVpnImporting">
+                  📂 导入 JSON 文件
+                </button>
+                <button type="button" class="btn-sm" @click="importFromClipboard" :disabled="antiVpnImporting">
+                  📋 导入剪贴板内容
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm"
+                  @click="showAntiVpnPasteBox = !showAntiVpnPasteBox"
+                >
+                  {{ showAntiVpnPasteBox ? '收起粘贴框' : '✏️ 手动粘贴 JSON' }}
+                </button>
+              </div>
+            </div>
+
+            <div v-if="showAntiVpnPasteBox" class="anti-vpn-paste-box">
+              <textarea
+                v-model="antiVpnPasteText"
+                rows="6"
+                placeholder='在此粘贴 sing-box 节点 JSON，例如 {"type":"vless","tag":"JP-Node","server":"...","server_port":443,...} 或完整 sing-box 配置'
+              ></textarea>
+              <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+                <button type="button" class="btn-sm" @click="antiVpnPasteText = ''">清空</button>
+                <button
+                  type="button"
+                  class="btn-primary"
+                  style="margin-top:0; padding:6px 16px; font-size:13px;"
+                  :disabled="antiVpnImporting || !antiVpnPasteText.trim()"
+                  @click="importVpnJsonText(antiVpnPasteText, 'clipboard')"
+                >
+                  {{ antiVpnImporting ? '导入中...' : '✅ 导入并设为当前节点' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 节点列表 -->
+          <div class="anti-vpn-section">
+            <div class="anti-vpn-section-header">
+              <div class="anti-vpn-section-title">🌐 已导入节点列表 ({{ antiVpnOverview.nodes.length }})</div>
+            </div>
+
+            <div v-if="antiVpnOverview.nodes.length === 0" class="empty-tip" style="padding:16px 0;">
+              暂未导入任何 sing-box 节点，请点击上方按钮导入 JSON 文件或剪贴板内容。
+            </div>
+            <div v-else class="table-responsive">
+              <table class="user-table">
+                <thead>
+                  <tr>
+                    <th>节点名称</th>
+                    <th>协议</th>
+                    <th>服务器地址</th>
+                    <th>来源</th>
+                    <th>最近延迟</th>
+                    <th>机房位置</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="node in antiVpnOverview.nodes" :key="node.id" :class="{ 'active-vpn-row': node.is_active }">
+                    <td>
+                      <strong>{{ node.tag }}</strong>
+                      <span v-if="node.is_active" class="badge green" style="margin-left:6px;">当前使用</span>
+                    </td>
+                    <td><span class="badge purple">{{ node.protocol_type }}</span></td>
+                    <td style="font-family:monospace; font-size:12.5px;">
+                      {{ node.server || '-' }}<span v-if="node.server_port">:{{ node.server_port }}</span>
+                    </td>
+                    <td>
+                      <span class="badge gray">{{ node.source === 'file' ? 'JSON 文件' : '剪贴板' }}</span>
+                    </td>
+                    <td>
+                      <span v-if="node.last_delay_ms != null" :class="['badge', delayBadgeClass(node.last_delay_ms)]">
+                        {{ node.last_delay_ms }} ms
+                      </span>
+                      <span v-else style="color:#94a3b8;">未测速</span>
+                    </td>
+                    <td style="font-size:12.5px; color:#334155;">
+                      {{ node.last_location || '-' }}
+                    </td>
+                    <td style="white-space:nowrap;">
+                      <button
+                        v-if="!node.is_active"
+                        type="button"
+                        class="btn-sm"
+                        style="margin-right:6px;"
+                        :disabled="antiVpnSwitchingId === node.id"
+                        @click="activateVpnNode(node.id)"
+                      >
+                        {{ antiVpnSwitchingId === node.id ? '切换中...' : '启用节点' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-sm btn-warn"
+                        :disabled="antiVpnDeletingId === node.id"
+                        @click="deleteVpnNode(node)"
+                      >
+                        🗑 删除
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 延迟与机房位置检测 -->
+          <div class="anti-vpn-section">
+            <div class="anti-vpn-section-header">
+              <div>
+                <div class="anti-vpn-section-title">📡 当前延迟与 VPN 机房位置检测</div>
+                <div class="anti-vpn-section-sub">点击后将通过 sing-box 当前激活节点实时探测代理延迟、出口 IP 与机房归属地</div>
+              </div>
+              <button
+                type="button"
+                class="btn-primary"
+                style="margin-top:0; padding:8px 18px; font-size:13px;"
+                :disabled="antiVpnChecking || !antiVpnOverview.active_node_id"
+                @click="checkVpnStatus"
+              >
+                {{ antiVpnChecking ? '⏳ 正在检测延迟与位置...' : '📡 点击检测延迟与机房位置' }}
+              </button>
+            </div>
+
+            <div v-if="displayedVpnTelemetry" class="anti-vpn-telemetry-grid">
+              <div class="telemetry-item">
+                <span class="telemetry-label">当前节点</span>
+                <span class="telemetry-value">{{ displayedVpnTelemetry.node_tag || '-' }}</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">当前延迟</span>
+                <span class="telemetry-value">
+                  <span
+                    v-if="displayedVpnTelemetry.delay_ms != null"
+                    :class="['badge', delayBadgeClass(displayedVpnTelemetry.delay_ms)]"
+                    style="font-size:13px; padding:3px 10px;"
+                  >
+                    {{ displayedVpnTelemetry.delay_ms }} ms
+                  </span>
+                  <span v-else style="color:#dc2626;">不可达 / 未测</span>
+                </span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">VPN 机房位置</span>
+                <span class="telemetry-value">{{ displayedVpnTelemetry.location || '未知' }}</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">出口 IP</span>
+                <span class="telemetry-value" style="font-family:monospace;">{{ displayedVpnTelemetry.exit_ip || '-' }}</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">机房运营商 / ASN</span>
+                <span class="telemetry-value">{{ displayedVpnTelemetry.isp || '-' }}</span>
+              </div>
+              <div class="telemetry-item">
+                <span class="telemetry-label">检测时间</span>
+                <span class="telemetry-value">{{ fmtDate(displayedVpnTelemetry.checked_at || undefined) || '-' }}</span>
+              </div>
+            </div>
+
+            <div v-if="displayedVpnTelemetry?.error" class="msg error" style="margin-top:10px;">
+              ❌ 检测提示：{{ displayedVpnTelemetry.error }}
+            </div>
+          </div>
+
+          <!-- Antigravity 无头账号与 OAuth 绑定（适配无图形化 Linux） -->
+          <div class="anti-vpn-section">
+            <div class="anti-vpn-section-header">
+              <div>
+                <div class="anti-vpn-section-title">🤖 Antigravity 账号与无头 OAuth 配置（适配无浏览器 Linux）</div>
+                <div class="anti-vpn-section-sub">
+                  服务器无桌面环境时，可在此生成授权链接并在本地浏览器登录，再将跳转后的回调 URL 粘贴回此处完成绑定；或直接导入 Refresh Token。
+                </div>
+              </div>
+              <div class="anti-vpn-import-btns">
+                <button type="button" class="btn-sm" @click="loadAgAccounts" :disabled="agAccountsLoading">
+                  {{ agAccountsLoading ? '加载中...' : '🔄 同步账号列表' }}
+                </button>
+                <button type="button" class="btn-sm" @click="refreshAgAccounts" :disabled="agRefreshing">
+                  {{ agRefreshing ? '刷新中...' : '⚡ 刷新额度/Token' }}
+                </button>
+              </div>
+            </div>
+
+            <div v-if="agMsg" :class="['msg', agMsg.ok ? 'success' : 'error']" style="margin-bottom:12px;">
+              {{ agMsg.text }}
+            </div>
+
+            <!-- 1. 无头 OAuth 绑定向导 -->
+            <div class="ag-oauth-box">
+              <div class="ag-oauth-step-row">
+                <span class="ag-step-num">1</span>
+                <span style="font-size:13px; color:#334155;">选择授权类型并生成 Google 登录链接：</span>
+                <select v-model="agOauthClientKey" class="btn-sm" style="padding:4px 8px;">
+                  <option value="antigravity_enterprise">Antigravity (标准版)</option>
+                  <option value="antigravity_gcp">Google Cloud / Vertex AI</option>
+                </select>
+                <button type="button" class="btn-sm" @click="prepareAgOAuthUrl" :disabled="agOauthLoading">
+                  {{ agOauthLoading ? '生成中...' : '🔗 生成 OAuth 授权链接' }}
+                </button>
+              </div>
+
+              <div v-if="agOauthUrl" class="ag-oauth-url-row">
+                <input :value="agOauthUrl" readonly class="ag-url-input" />
+                <a :href="agOauthUrl" target="_blank" rel="noopener noreferrer" class="btn-sm" style="text-decoration:none;">
+                  ↗ 在新标签页打开登录
+                </a>
+                <button type="button" class="btn-sm" @click="copyAgOAuthUrl">📋 复制链接</button>
+              </div>
+
+              <div class="ag-oauth-step-row" style="margin-top:10px;">
+                <span class="ag-step-num">2</span>
+                <span style="font-size:13px; color:#334155;">
+                  完成 Google 授权后，浏览器将跳转到 <code>{{ agOauthRedirectDisplay }}?...</code>（若本机已映射该端口则可能自动绑定，可点击上方“同步账号列表”确认；远程无头部署跳转失败属正常，请复制地址栏完整 URL 粘贴到下方）：
+                </span>
+              </div>
+              <div class="ag-oauth-submit-row">
+                <input
+                  v-model="agOauthCallbackInput"
+                  class="ag-url-input"
+                  :placeholder="`粘贴完整回调 URL（如 ${agOauthRedirectDisplay}?state=...&code=...）或授权 code`"
+                />
+                <button
+                  type="button"
+                  class="btn-primary"
+                  style="margin-top:0; padding:6px 16px; font-size:13px; white-space:nowrap;"
+                  :disabled="agOauthSubmitting || !agOauthCallbackInput.trim()"
+                  @click="submitAgOAuthCallback"
+                >
+                  {{ agOauthSubmitting ? '提交中...' : '✅ 提交回调绑定' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Refresh Token / 账号 JSON 快速导入 -->
+            <div class="ag-import-box">
+              <div style="font-size:13px; font-weight:600; color:#334155; margin-bottom:6px;">
+                📥 通过 Refresh Token 或账号 JSON 导入
+              </div>
+              <div class="ag-import-grid">
+                <input v-model="agImportEmail" class="ag-url-input" placeholder="邮箱（可选，粘贴单条 refresh_token 时填写）" />
+                <input v-model="agImportContent" class="ag-url-input" placeholder='粘贴 refresh_token 字符串或导出的 accounts JSON 数组' />
+                <button
+                  type="button"
+                  class="btn-sm"
+                  :disabled="agImporting || !agImportContent.trim()"
+                  @click="importAgAccounts"
+                >
+                  {{ agImporting ? '导入中...' : '导入账号' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. 已绑定账号列表 -->
+            <div style="margin-top:14px;">
+              <div style="font-size:13px; font-weight:600; color:#1e293b; margin-bottom:8px;">
+                已绑定 Antigravity 账号 ({{ agAccounts.length }})
+              </div>
+              <div v-if="agAccounts.length === 0" class="empty-tip" style="padding:12px 0;">
+                暂无绑定账号，请通过上方无头 OAuth 向导或 Refresh Token 添加。
+              </div>
+              <div v-else class="table-responsive">
+                <table class="user-table">
+                  <thead>
+                    <tr>
+                      <th>账号邮箱</th>
+                      <th>订阅等级 / 状态</th>
+                      <th>当前激活</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="acc in agAccounts" :key="acc.id || acc.email" :class="{ 'active-vpn-row': acc.id === agCurrentAccountId }">
+                      <td><strong>{{ acc.email || acc.id }}</strong></td>
+                      <td>
+                        <span v-if="acc.quota?.subscription_tier" class="badge blue" style="margin-right:6px;">
+                          {{ acc.quota.subscription_tier }}
+                        </span>
+                        <span v-if="acc.disabled" class="badge red">已禁用</span>
+                        <span v-else-if="acc.quota?.is_forbidden" class="badge orange">受限</span>
+                        <span v-else class="badge green">正常</span>
+                      </td>
+                      <td>
+                        <span v-if="acc.id === agCurrentAccountId" class="badge green">★ 当前使用</span>
+                        <span v-else style="color:#94a3b8;">备用</span>
+                      </td>
+                      <td style="white-space:nowrap;">
+                        <button
+                          v-if="acc.id && acc.id !== agCurrentAccountId"
+                          type="button"
+                          class="btn-sm"
+                          style="margin-right:6px;"
+                          @click="switchAgAccount(acc.id)"
+                        >
+                          设为当前
+                        </button>
+                        <button
+                          v-if="acc.id"
+                          type="button"
+                          class="btn-sm btn-warn"
+                          @click="deleteAgAccount(acc)"
+                        >
+                          🗑 删除
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 重置帐号弹窗 -->
       <div v-if="resetTarget" class="modal-overlay" @click.self="resetTarget = null">
         <div class="modal">
@@ -1342,6 +1748,7 @@ const ftpLogExpanded  = ref(false)
 const userMgmtExpanded = ref(false)
 const userLogExpanded  = ref(false)
 const tzExpanded      = ref(false)
+const antiVpnExpanded = ref(false)
 
 // ── 时区设置 ──
 const timezoneStore = useTimezoneStore()
@@ -2748,8 +3155,426 @@ onMounted(async () => {
   if (authStore.isAdmin) {
     await loadUsers()
     await loadUserLogs()
+    await loadAntiVpnOverview()
   }
 })
+
+// ════════════════════════════════════════
+// Anti + VPN 代理与节点配置 (仅 Admin)
+// ════════════════════════════════════════
+
+interface VpnNodeItem {
+  id: number
+  tag: string
+  protocol_type: string
+  server?: string | null
+  server_port?: number | null
+  source: string
+  is_active: boolean
+  last_delay_ms?: number | null
+  last_exit_ip?: string | null
+  last_location?: string | null
+  last_isp?: string | null
+  last_check_error?: string | null
+  last_checked_at?: string | null
+}
+
+interface AntiVpnOverview {
+  enabled: boolean
+  active_node_id?: number | null
+  antigravity_url: string
+  antigravity_public_port: number
+  nodes: VpnNodeItem[]
+  health: {
+    singbox_online: boolean
+    singbox_version?: string | null
+    singbox_error?: string | null
+    antigravity_online: boolean
+    antigravity_url: string
+    antigravity_error?: string | null
+  }
+  updated_by?: string | null
+  updated_at?: string | null
+}
+
+interface VpnTelemetryView {
+  node_tag?: string | null
+  delay_ms?: number | null
+  location?: string | null
+  exit_ip?: string | null
+  isp?: string | null
+  checked_at?: string | null
+  error?: string | null
+}
+
+const antiVpnLoading = ref(false)
+const antiVpnToggling = ref(false)
+const antiVpnImporting = ref(false)
+const antiVpnChecking = ref(false)
+const antiVpnSwitchingId = ref<number | null>(null)
+const antiVpnDeletingId = ref<number | null>(null)
+const showAntiVpnPasteBox = ref(false)
+const antiVpnPasteText = ref('')
+const antiVpnFileInput = ref<HTMLInputElement | null>(null)
+const antiVpnMsg = ref<{ ok: boolean; text: string } | null>(null)
+const antiVpnCheckResult = ref<VpnTelemetryView | null>(null)
+
+const antiVpnOverview = ref<AntiVpnOverview>({
+  enabled: false,
+  active_node_id: null,
+  antigravity_url: 'http://antigravity-manager:8045',
+  antigravity_public_port: 8046,
+  nodes: [],
+  health: {
+    singbox_online: false,
+    antigravity_online: false,
+    antigravity_url: 'http://antigravity-manager:8045',
+  },
+})
+
+const activeVpnNode = computed(() =>
+  antiVpnOverview.value.nodes.find((n) => n.is_active || n.id === antiVpnOverview.value.active_node_id) || null
+)
+
+const antigravityConsoleUrl = computed(() => {
+  const port = antiVpnOverview.value.antigravity_public_port || 8045
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return `${window.location.protocol}//${window.location.hostname}:${port}`
+  }
+  return `http://localhost:${port}`
+})
+
+const displayedVpnTelemetry = computed<VpnTelemetryView | null>(() => {
+  if (antiVpnCheckResult.value) return antiVpnCheckResult.value
+  const node = activeVpnNode.value
+  if (!node) return null
+  if (
+    node.last_delay_ms == null &&
+    !node.last_location &&
+    !node.last_exit_ip &&
+    !node.last_check_error
+  ) {
+    return null
+  }
+  return {
+    node_tag: node.tag,
+    delay_ms: node.last_delay_ms,
+    location: node.last_location,
+    exit_ip: node.last_exit_ip,
+    isp: node.last_isp,
+    checked_at: node.last_checked_at,
+    error: node.last_check_error,
+  }
+})
+
+function delayBadgeClass(ms: number) {
+  if (ms <= 150) return 'green'
+  if (ms <= 350) return 'orange'
+  return 'red'
+}
+
+async function loadAntiVpnOverview() {
+  if (!authStore.isAdmin) return
+  antiVpnLoading.value = true
+  try {
+    const res: any = await api.get('/settings/anti-vpn')
+    antiVpnOverview.value = res
+    if (res?.health?.antigravity_online) {
+      await loadAgAccounts()
+    }
+  } catch (e: any) {
+    antiVpnMsg.value = { ok: false, text: `❌ 加载 Anti + VPN 配置失败：${e}` }
+  } finally {
+    antiVpnLoading.value = false
+  }
+}
+
+async function toggleAntiVpn(nextEnabled: boolean) {
+  if (!authStore.isAdmin) return
+  antiVpnMsg.value = null
+  antiVpnToggling.value = true
+  try {
+    const res: any = await api.put('/settings/anti-vpn/toggle', { enabled: nextEnabled })
+    antiVpnOverview.value = res
+    antiVpnCheckResult.value = null
+    antiVpnMsg.value = {
+      ok: true,
+      text: nextEnabled ? '✅ Anti + VPN 已开启并同步至 sing-box' : '✅ Anti + VPN 已关闭，代理路由已切换为直连',
+    }
+  } catch (e: any) {
+    antiVpnMsg.value = { ok: false, text: `❌ 切换失败：${e}` }
+  } finally {
+    antiVpnToggling.value = false
+  }
+}
+
+function triggerVpnFileUpload() {
+  antiVpnFileInput.value?.click()
+}
+
+async function handleVpnFileChange(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  try {
+    const content = await file.text()
+    await importVpnJsonText(content, 'file')
+  } finally {
+    input.value = ''
+  }
+}
+
+async function importFromClipboard() {
+  antiVpnMsg.value = null
+  if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+    try {
+      const clipText = await navigator.clipboard.readText()
+      if (clipText && clipText.trim()) {
+        await importVpnJsonText(clipText, 'clipboard')
+        return
+      }
+      antiVpnMsg.value = { ok: false, text: '⚠️ 剪贴板为空，请复制 sing-box JSON 后重试或使用下方粘贴框' }
+      showAntiVpnPasteBox.value = true
+      return
+    } catch {
+      // Fallback for non-HTTPS LAN environments where browser blocks clipboard.readText()
+    }
+  }
+  showAntiVpnPasteBox.value = true
+  antiVpnMsg.value = { ok: false, text: 'ℹ️ 当前浏览器禁止直接读取剪贴板，请在下方文本框按 Ctrl+V 粘贴 JSON 后导入' }
+}
+
+async function importVpnJsonText(content: string, source: 'file' | 'clipboard') {
+  if (!authStore.isAdmin) return
+  antiVpnMsg.value = null
+  antiVpnImporting.value = true
+  try {
+    const res: any = await api.post('/settings/anti-vpn/nodes/import', {
+      content,
+      source,
+      activate: true,
+    })
+    antiVpnOverview.value = res.overview
+    antiVpnCheckResult.value = null
+    antiVpnPasteText.value = ''
+    showAntiVpnPasteBox.value = false
+    antiVpnMsg.value = { ok: true, text: `✅ 成功导入 ${res.imported_count || 1} 个 VPN 节点并已切换激活` }
+  } catch (e: any) {
+    antiVpnMsg.value = { ok: false, text: `❌ 导入失败：${e}` }
+  } finally {
+    antiVpnImporting.value = false
+  }
+}
+
+async function activateVpnNode(nodeId: number) {
+  if (!authStore.isAdmin) return
+  antiVpnMsg.value = null
+  antiVpnSwitchingId.value = nodeId
+  try {
+    const res: any = await api.post(`/settings/anti-vpn/nodes/${nodeId}/activate`)
+    antiVpnOverview.value = res
+    antiVpnCheckResult.value = null
+    antiVpnMsg.value = { ok: true, text: '✅ 已切换当前激活 VPN 节点' }
+  } catch (e: any) {
+    antiVpnMsg.value = { ok: false, text: `❌ 切换节点失败：${e}` }
+  } finally {
+    antiVpnSwitchingId.value = null
+  }
+}
+
+async function deleteVpnNode(node: VpnNodeItem) {
+  if (!authStore.isAdmin) return
+  if (!confirm(`确定删除 VPN 节点「${node.tag}」吗？`)) return
+  antiVpnMsg.value = null
+  antiVpnDeletingId.value = node.id
+  try {
+    const res: any = await api.delete(`/settings/anti-vpn/nodes/${node.id}`)
+    antiVpnOverview.value = res
+    if (antiVpnCheckResult.value?.node_tag === node.tag) {
+      antiVpnCheckResult.value = null
+    }
+    antiVpnMsg.value = { ok: true, text: `✅ 已删除节点「${node.tag}」` }
+  } catch (e: any) {
+    antiVpnMsg.value = { ok: false, text: `❌ 删除失败：${e}` }
+  } finally {
+    antiVpnDeletingId.value = null
+  }
+}
+
+async function checkVpnStatus() {
+  if (!authStore.isAdmin) return
+  antiVpnMsg.value = null
+  antiVpnChecking.value = true
+  try {
+    const res: any = await api.post('/settings/anti-vpn/check', {
+      node_id: antiVpnOverview.value.active_node_id,
+    })
+    antiVpnCheckResult.value = {
+      node_tag: res.node_tag,
+      delay_ms: res.delay_ms,
+      location: res.location,
+      exit_ip: res.exit_ip,
+      isp: res.isp,
+      checked_at: res.checked_at,
+      error: res.error,
+    }
+    await loadAntiVpnOverview()
+  } catch (e: any) {
+    antiVpnMsg.value = { ok: false, text: `❌ 检测失败：${e}` }
+  } finally {
+    antiVpnChecking.value = false
+  }
+}
+
+// ── Antigravity 无头账号管理 ──
+const agAccounts = ref<any[]>([])
+const agCurrentAccountId = ref<string | null>(null)
+const agAccountsLoading = ref(false)
+const agRefreshing = ref(false)
+const agOauthClientKey = ref('antigravity_enterprise')
+const agOauthLoading = ref(false)
+const agOauthUrl = ref('')
+const agOauthState = ref('')
+const agOauthRedirectUri = ref('')
+const agOauthCallbackInput = ref('')
+
+const agOauthRedirectDisplay = computed(() =>
+  agOauthRedirectUri.value || `http://localhost:${antiVpnOverview.value.antigravity_public_port || 8046}/auth/callback`
+)
+const agOauthSubmitting = ref(false)
+const agImportEmail = ref('')
+const agImportContent = ref('')
+const agImporting = ref(false)
+const agMsg = ref<{ ok: boolean; text: string } | null>(null)
+
+async function loadAgAccounts() {
+  if (!authStore.isAdmin) return
+  agAccountsLoading.value = true
+  try {
+    const res: any = await api.get('/settings/anti-vpn/antigravity/accounts')
+    agAccounts.value = res.accounts || []
+    agCurrentAccountId.value = res.current_account_id || null
+  } catch (e: any) {
+    agMsg.value = { ok: false, text: `❌ 获取账号列表失败：${e}` }
+  } finally {
+    agAccountsLoading.value = false
+  }
+}
+
+async function prepareAgOAuthUrl() {
+  if (!authStore.isAdmin) return
+  agMsg.value = null
+  agOauthLoading.value = true
+  try {
+    const res: any = await api.get('/settings/anti-vpn/antigravity/oauth-url', {
+      params: { client_key: agOauthClientKey.value },
+    })
+    agOauthUrl.value = res.url || ''
+    agOauthState.value = res.state || ''
+    agOauthRedirectUri.value = res.redirect_uri || ''
+  } catch (e: any) {
+    agMsg.value = { ok: false, text: `❌ 生成授权链接失败：${e}` }
+  } finally {
+    agOauthLoading.value = false
+  }
+}
+
+async function copyAgOAuthUrl() {
+  if (!agOauthUrl.value) return
+  try {
+    await navigator.clipboard.writeText(agOauthUrl.value)
+    agMsg.value = { ok: true, text: '✅ 授权链接已复制到剪贴板' }
+  } catch {
+    agMsg.value = { ok: false, text: 'ℹ️ 请手动选中上方文本框中的链接复制' }
+  }
+}
+
+async function submitAgOAuthCallback() {
+  if (!authStore.isAdmin || !agOauthCallbackInput.value.trim()) return
+  agMsg.value = null
+  agOauthSubmitting.value = true
+  try {
+    const res: any = await api.post('/settings/anti-vpn/antigravity/oauth-submit', {
+      callback_input: agOauthCallbackInput.value.trim(),
+      state: agOauthState.value || undefined,
+    })
+    agAccounts.value = res.accounts?.accounts || []
+    agCurrentAccountId.value = res.accounts?.current_account_id || null
+    agOauthCallbackInput.value = ''
+    agOauthUrl.value = ''
+    agOauthState.value = ''
+    agOauthRedirectUri.value = ''
+    agMsg.value = { ok: true, text: '✅ Antigravity 账号 OAuth 授权绑定成功' }
+  } catch (e: any) {
+    agMsg.value = { ok: false, text: `❌ 回调绑定失败：${e}` }
+  } finally {
+    agOauthSubmitting.value = false
+  }
+}
+
+async function importAgAccounts() {
+  if (!authStore.isAdmin || !agImportContent.value.trim()) return
+  agMsg.value = null
+  agImporting.value = true
+  try {
+    const res: any = await api.post('/settings/anti-vpn/antigravity/accounts/import', {
+      content: agImportContent.value.trim(),
+      email: agImportEmail.value.trim() || undefined,
+    })
+    agAccounts.value = res.accounts?.accounts || []
+    agCurrentAccountId.value = res.accounts?.current_account_id || null
+    agImportContent.value = ''
+    agImportEmail.value = ''
+    agMsg.value = { ok: true, text: '✅ 账号凭据导入成功' }
+  } catch (e: any) {
+    agMsg.value = { ok: false, text: `❌ 导入失败：${e}` }
+  } finally {
+    agImporting.value = false
+  }
+}
+
+async function refreshAgAccounts() {
+  if (!authStore.isAdmin) return
+  agMsg.value = null
+  agRefreshing.value = true
+  try {
+    const res: any = await api.post('/settings/anti-vpn/antigravity/accounts/refresh')
+    agAccounts.value = res.accounts?.accounts || []
+    agCurrentAccountId.value = res.accounts?.current_account_id || null
+    agMsg.value = { ok: true, text: '✅ 已触发账号额度与 Token 刷新' }
+  } catch (e: any) {
+    agMsg.value = { ok: false, text: `❌ 刷新失败：${e}` }
+  } finally {
+    agRefreshing.value = false
+  }
+}
+
+async function switchAgAccount(accountId: string) {
+  if (!authStore.isAdmin) return
+  agMsg.value = null
+  try {
+    const res: any = await api.post('/settings/anti-vpn/antigravity/accounts/switch', { account_id: accountId })
+    agAccounts.value = res.accounts?.accounts || []
+    agCurrentAccountId.value = res.accounts?.current_account_id || null
+    agMsg.value = { ok: true, text: '✅ 已切换当前使用账号' }
+  } catch (e: any) {
+    agMsg.value = { ok: false, text: `❌ 切换账号失败：${e}` }
+  }
+}
+
+async function deleteAgAccount(acc: any) {
+  if (!authStore.isAdmin || !acc?.id) return
+  if (!confirm(`确定删除 Antigravity 账号「${acc.email || acc.id}」吗？`)) return
+  agMsg.value = null
+  try {
+    const res: any = await api.delete(`/settings/anti-vpn/antigravity/accounts/${encodeURIComponent(acc.id)}`)
+    agAccounts.value = res.accounts?.accounts || []
+    agCurrentAccountId.value = res.accounts?.current_account_id || null
+    agMsg.value = { ok: true, text: `✅ 已删除账号「${acc.email || acc.id}」` }
+  } catch (e: any) {
+    agMsg.value = { ok: false, text: `❌ 删除失败：${e}` }
+  }
+}
 </script>
 
 
@@ -3202,5 +4027,213 @@ onMounted(async () => {
   border-top: 1px solid #f1f5f9;
   font-size: 13px;
   color: #64748b;
+}
+
+/* ── Anti + VPN 管理卡片样式 ── */
+.anti-vpn-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+.anti-vpn-switch-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.anti-vpn-switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.anti-vpn-switch.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.anti-vpn-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.anti-vpn-slider {
+  position: absolute;
+  inset: 0;
+  background-color: #cbd5e1;
+  border-radius: 26px;
+  transition: 0.25s;
+}
+.anti-vpn-slider::before {
+  content: "";
+  position: absolute;
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  border-radius: 50%;
+  transition: 0.25s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.anti-vpn-switch input:checked + .anti-vpn-slider {
+  background-color: #16a34a;
+}
+.anti-vpn-switch input:checked + .anti-vpn-slider::before {
+  transform: translateX(22px);
+}
+.anti-vpn-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anti-vpn-endpoint-hint {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: #475569;
+}
+.anti-vpn-endpoint-hint code {
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+  color: #0f172a;
+}
+.anti-vpn-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed #e2e8f0;
+}
+.anti-vpn-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.anti-vpn-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.anti-vpn-section-sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+.anti-vpn-import-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anti-vpn-paste-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+}
+.anti-vpn-paste-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 12.5px;
+  resize: vertical;
+  outline: none;
+}
+.anti-vpn-paste-box textarea:focus {
+  border-color: #3b82f6;
+}
+.active-vpn-row {
+  background: #f0fdf4;
+}
+.anti-vpn-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.telemetry-label {
+  font-size: 12px;
+  color: #64748b;
+}
+.telemetry-value {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+.ag-oauth-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.ag-oauth-step-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ag-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #3b82f6;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.ag-oauth-url-row,
+.ag-oauth-submit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.ag-url-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-family: Consolas, Monaco, monospace;
+  background: #fff;
+}
+.ag-import-box {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+}
+.ag-import-grid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 </style>

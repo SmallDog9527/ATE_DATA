@@ -1,0 +1,55 @@
+services:
+  sing-box:
+    build:
+      context: ./sing-box
+      dockerfile: Dockerfile
+    image: chip_ate-sing-box:latest
+    container_name: chip_singbox
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SINGBOX_PROXY_PORT:-7890}:7890"
+    expose:
+      - "7890"
+      - "9090"
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ./sing-box/config:/etc/sing-box
+      - ./sing-box/data:/var/lib/sing-box
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9090/version >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  antigravity-manager:
+    image: lbjlaq/antigravity-manager:latest
+    container_name: chip_antigravity
+    restart: unless-stopped
+    init: true
+    depends_on:
+      sing-box:
+        condition: service_healthy
+    ports:
+      - "${ANTIGRAVITY_PORT:-8046}:8045"
+    volumes:
+      - ./antigravity/data:/root/.antigravity_tools
+    environment:
+      API_KEY: ${ANTIGRAVITY_API_KEY:-sk-antigravity-chipate-2026}
+      WEB_PASSWORD: ${ANTIGRAVITY_WEB_PASSWORD:-admin123456}
+      ABV_MAX_BODY_SIZE: ${ABV_MAX_BODY_SIZE:-104857600}
+      ABV_PUBLIC_URL: ${ANTIGRAVITY_PUBLIC_URL:-http://localhost:${ANTIGRAVITY_PORT:-8046}}
+      RUST_LOG: ${ANTIGRAVITY_LOG_LEVEL:-info}
+      HTTP_PROXY: http://sing-box:7890
+      HTTPS_PROXY: http://sing-box:7890
+      ALL_PROXY: socks5://sing-box:7890
+      http_proxy: http://sing-box:7890
+      https_proxy: http://sing-box:7890
+      all_proxy: socks5://sing-box:7890
+      NO_PROXY: localhost,127.0.0.1,backend,chip_backend,chip_agent,db,redis,sing-box
+      no_proxy: localhost,127.0.0.1,backend,chip_backend,chip_agent,db,redis,sing-box
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"

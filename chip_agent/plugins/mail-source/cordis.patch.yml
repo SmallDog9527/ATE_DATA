@@ -1,0 +1,30 @@
+- insert:
+    - id: mail-source
+      name: '@chipagent/mail-source-plugin/dist/adapters/deepseek-harness/index.js'
+      config:
+        enabled: true
+        profileId: default
+        syncIntervalMs: 60000
+        initialLookbackDays: 365
+        briefingHour: 8
+        p0Keywords:
+          - 停线
+          - 停机
+          - 良率告警
+          - 紧急
+          - 产线异常
+        p1Keywords:
+          - 测试报告
+          - 良率
+          - 工单
+          - 需求
+          - 评审
+        excludeKeywords:
+          - unsubscribe
+          - 退订
+          - 广告
+          - 推广
+        imapFallback:
+          enabled: false
+          host: ''
+          port: 993

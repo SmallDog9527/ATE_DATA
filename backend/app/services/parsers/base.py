@@ -17,6 +17,8 @@ class ParsedData:
     beginning_time: Optional[str] = None
     ending_time: Optional[str] = None
     test_date: Optional[str] = None   # 标准化测试日期 'YYYY-MM-DD HH:MM:SS' 或 'YYYY-MM-DD'
+    total_testing_time: Optional[float] = None  # Total testing time in hours
+    idle_time: Optional[float] = None           # Idle time in hours
 
     # Bin定义 {bin_number: {"name": str, "hard_bin": int}}
     bin_definitions: dict = field(default_factory=dict)

@@ -1,3 +1,8 @@
+name: chip_ate
+
+include:
+  - docker/docker-compose.yml
+
 services:
   db:
     image: ankane/pgvector:latest
@@ -73,10 +78,19 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-noreply@ate-system.com}
       APP_URL: ${APP_URL:-http://localhost:5174}
+      CHIPAGENT_INTERNAL_URL: ${CHIPAGENT_INTERNAL_URL:-http://chip_agent:1234}
+      SINGBOX_CONFIG_DIR: /app/singbox_config
+      SINGBOX_PROXY_URL: ${SINGBOX_PROXY_URL:-http://sing-box:7890}
+      SINGBOX_API_URL: ${SINGBOX_API_URL:-http://sing-box:9090}
+      ANTIGRAVITY_INTERNAL_URL: ${ANTIGRAVITY_INTERNAL_URL:-http://antigravity-manager:8045}
+      ANTIGRAVITY_API_KEY: ${ANTIGRAVITY_API_KEY:-sk-antigravity-chipate-2026}
+      ANTIGRAVITY_WEB_PASSWORD: ${ANTIGRAVITY_WEB_PASSWORD:-admin123456}
+      ANTIGRAVITY_PORT: ${ANTIGRAVITY_PORT:-8046}
     volumes:
       - ./backend:/app
-      - /data/ATE_DATA/uploads:/app/uploads
-      - /data/ATE_DATA/FTP:/tmp/FTP
+      - ${HOST_UPLOAD_DIR:-/data/ATE_DATA/uploads}:/app/uploads
+      - ${HOST_FTP_DIR:-/data/ATE_DATA/FTP}:/tmp/FTP
+      - ./docker/sing-box/config:/app/singbox_config
 
   frontend:
     image: node:20-alpine
@@ -97,8 +111,40 @@ services:
              ( [ ! -d node_modules ] || [ ! -d node_modules/vite ] ) && npm install || true;
              npm run dev"
 
+  chip_agent:
+    build:
+      context: ./chip_agent
+      dockerfile: Dockerfile
+    container_name: chip_agent
+    restart: always
+    depends_on:
+      - backend
+    expose:
+      - "1234"
+    environment:
+      PORT: "1234"
+      CHIP_DSH_PORT: "5175"
+      CHIP_NODE: node
+      CHIP_PYTHON: /opt/venv/bin/python3
+      ATE_BACKEND_URL: http://backend:8000
+      ATE_DB_API_URL: http://backend:8000
+      ATE_JWT_SECRET: ${SECRET_KEY:-chip-ate-analysis-system-secret-key-2026}
+      DSH_ALLOW_INSECURE_CREDS_PERMS: "1"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: localhost,127.0.0.1,backend,db,redis,aistudio.halomicro.com,antigravity-manager,sing-box
+    volumes:
+      - chipagent_data:/app/data
+      - chipagent_home:/app/home
+      - chipagent_sessions:/app/sessions
+      - chipagent_workspace:/app/workspace
+
 volumes:
   frontend_node_modules:
+  chipagent_data:
+  chipagent_home:
+  chipagent_sessions:
+  chipagent_workspace:
 
 networks:
   default:

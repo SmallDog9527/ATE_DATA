@@ -673,6 +673,8 @@ async def _process_csv_paths(
             lot.wafer_id = meta.get('wafer_id')
             lot.handler = meta.get('handler')
             lot.data_type = meta.get('test_stage')
+            lot.total_testing_time = meta.get('total_testing_time')
+            lot.idle_time = meta.get('idle_time')
             # test_date 已由 parser 统一处理为标准字符串（YYYY-MM-DD HH:MM:SS 或 YYYY-MM-DD）
             td_str = meta.get('test_date')
             if td_str:
@@ -797,6 +799,8 @@ def _quick_parse_meta(csv_path: str, tester: str) -> dict:
         'beginning_time': result.beginning_time,
         'ending_time': result.ending_time,
         'test_date': result.test_date,   # 已标准化的测试日期字符串
+        'total_testing_time': result.total_testing_time,
+        'idle_time': result.idle_time,
         'die_count': compute_final_die_count(result),
     }
 
@@ -822,6 +826,10 @@ def _parse_and_save(lot_id: int, csv_path: str, db: Session):
         lot.handler = result.handler or lot.handler
         lot.data_type = result.test_stage or lot.data_type
         lot.test_machine = result.tester or lot.test_machine
+        if result.total_testing_time is not None:
+            lot.total_testing_time = result.total_testing_time
+        if result.idle_time is not None:
+            lot.idle_time = result.idle_time
 
         import os, re
         
@@ -1638,6 +1646,12 @@ def get_mp_yield_list(
                         lot.lot_id.strip().lower() if lot.lot_id else "")
             cp_wafer_count = cp_counts_map.get(prod_key, 0)
 
+            total_die = lot.die_count or 0
+            yield_pct = round((lot.yield_rate or 0.0) * 100.0, 2)
+            sbin66_cnt = lot_bins.get(66, 0)
+            ink_loss = round((sbin66_cnt / total_die) * 100.0, 2) if total_die > 0 and sbin66_cnt else 0.0
+            test_yield = round(yield_pct + ink_loss, 2)
+
             item = {
                 "id": lot.id,
                 "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))),
@@ -1647,9 +1661,11 @@ def get_mp_yield_list(
                 "product_name": lot.product_name or "",
                 "lot_id": lot.lot_id or "",
                 "wafer_id": lot.wafer_id or "",
-                "total": lot.die_count or 0,
+                "total": total_die,
                 "pass": lot.pass_count or 0,
-                "yield_rate": round((lot.yield_rate or 0.0) * 100.0, 2),
+                "yield_rate": yield_pct,
+                "ink_loss": ink_loss,
+                "test_yield": test_yield,
                 "program": lot.program or "",
                 "mp_tester": lot.mp_tester or "",
                 "probecard": lot.probecard or "",
@@ -1949,6 +1965,12 @@ def get_mp_yield_syl_over(
                         lot.lot_id.strip().lower() if lot.lot_id else "")
             cp_wafer_count = cp_counts_map.get(prod_key, 0)
 
+            total_die = lot.die_count or 0
+            yield_pct = round((lot.yield_rate or 0.0) * 100.0, 2)
+            sbin66_cnt = lot_bins.get(66, 0)
+            ink_loss = round((sbin66_cnt / total_die) * 100.0, 2) if total_die > 0 and sbin66_cnt else 0.0
+            test_yield = round(yield_pct + ink_loss, 2)
+
             item = {
                 "id": lot.id,
                 "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))),
@@ -1958,9 +1980,11 @@ def get_mp_yield_syl_over(
                 "product_name": lot.product_name or "",
                 "lot_id": lot.lot_id or "",
                 "wafer_id": lot.wafer_id or "",
-                "total": lot.die_count or 0,
+                "total": total_die,
                 "pass": lot.pass_count or 0,
-                "yield_rate": round((lot.yield_rate or 0.0) * 100.0, 2),
+                "yield_rate": yield_pct,
+                "ink_loss": ink_loss,
+                "test_yield": test_yield,
                 "program": lot.program or "",
                 "mp_tester": lot.mp_tester or "",
                 "probecard": lot.probecard or "",
@@ -2087,9 +2111,9 @@ def export_mp_yield_excel(
             )
 
         item_keys = ["osat_name", "product_name", "lot_id", "wafer_id", "total", "pass",
-                     "yield_rate", "program", "mp_tester", "probecard", "test_start",
-                     "test_date", "duration_h"]
-        numeric_keys = {"total", "pass", "yield_rate", "duration_h"}
+                     "yield_rate", "ink_loss", "test_yield", "program", "mp_tester", "probecard",
+                     "test_start", "test_date", "duration_h"]
+        numeric_keys = {"total", "pass", "yield_rate", "ink_loss", "test_yield", "duration_h"}
 
         rows: list = []
 
@@ -2130,14 +2154,21 @@ def export_mp_yield_excel(
                 sess = session_map.get(prod_key)
                 syl_res = _judge_lot_syl(lot, bins, sess, fixed_session_id=syl_session_id) if sess else None
                 syl_details = (syl_res.get("details") or []) if (syl_res and syl_res.get("over")) else []
+                total_die = lot.die_count or 0
+                yield_pct = round((lot.yield_rate or 0.0) * 100.0, 2)
+                sbin66_cnt = bins.get(66, 0)
+                ink_loss = round((sbin66_cnt / total_die) * 100.0, 2) if total_die > 0 and sbin66_cnt else 0.0
+                test_yield = round(yield_pct + ink_loss, 2)
                 row = {
                     "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))),
                     "product_name": lot.product_name or "",
                     "lot_id": lot.lot_id or "",
                     "wafer_id": lot.wafer_id or "",
-                    "total": lot.die_count or 0,
+                    "total": total_die,
                     "pass": lot.pass_count or 0,
-                    "yield_rate": round((lot.yield_rate or 0.0) * 100.0, 2),
+                    "yield_rate": yield_pct,
+                    "ink_loss": ink_loss,
+                    "test_yield": test_yield,
                     "program": lot.program or "",
                     "mp_tester": lot.mp_tester or "",
                     "probecard": lot.probecard or "",
@@ -2195,11 +2226,12 @@ def export_mp_yield_excel(
                 rows = [rows[i] for i in order]
 
         wb = Workbook()
-        ws_count = wb.active
-        ws_count.title = "数量"
-        ws_pct = wb.create_sheet("百分比")
+        ws_pct = wb.active
+        ws_pct.title = "百分比"
+        ws_count = wb.create_sheet("数量")
         headers = ["OSAT", "Device", "LOT ID", "WAFER ID", "TOTAL", "PASS", "YIELD",
-                   "Test Program", "MP Tester", "Probe Card", "Test Start", "Test End", "Time(h)"]
+                   "ink_loss", "TestYield", "Test Program", "MP Tester", "Probe Card",
+                   "Test Start", "Test End", "Time(h)"]
         active_bins = []
         for i in range(1, 131):
             if any(r.get(f"sbin{i}", 0) > 0 for r in rows):
@@ -2618,9 +2650,19 @@ def get_lots(
         if product_name:
             query = query.filter(Lot.product_name.ilike(f"%{product_name}%"))
         if lot_id:
-            query = query.filter(Lot.lot_id.ilike(f"%{lot_id}%"))
+            # Support multiple lot IDs separated by English or Chinese comma
+            tokens = [t.strip() for t in lot_id.replace('，', ',').split(',') if t.strip()]
+            if len(tokens) == 1:
+                query = query.filter(Lot.lot_id.ilike(f"%{tokens[0]}%"))
+            elif len(tokens) > 1:
+                query = query.filter(or_(*[Lot.lot_id.ilike(f"%{t}%") for t in tokens]))
         if wafer_id:
-            query = query.filter(Lot.wafer_id.ilike(f"%{wafer_id}%"))
+            # Support multiple wafer IDs separated by English or Chinese comma
+            tokens = [t.strip() for t in wafer_id.replace('，', ',').split(',') if t.strip()]
+            if len(tokens) == 1:
+                query = query.filter(Lot.wafer_id.ilike(f"%{tokens[0]}%"))
+            elif len(tokens) > 1:
+                query = query.filter(or_(*[Lot.wafer_id.ilike(f"%{t}%") for t in tokens]))
         if program:
             query = query.filter(Lot.program.ilike(f"%{program}%"))
         if status:
@@ -2706,6 +2748,10 @@ def get_lots(
                             try: filter_info["filterTo"] = float(filter_info["filterTo"]) / 100.0
                             except: pass
                             
+                    if col_key == "lot_id" and lot_id:
+                        continue
+                    if col_key == "wafer_id" and wafer_id:
+                        continue
                     if hasattr(Lot, col_key):
                         col_attr = getattr(Lot, col_key)
                         if filter_type == "number":
@@ -2726,7 +2772,12 @@ def get_lots(
                                 query = query.filter(col_attr >= filter_val, col_attr <= filter_to)
                         elif filter_type == "text":
                             if filter_type_cond == "contains":
-                                query = query.filter(col_attr.ilike(f"%{filter_val}%"))
+                                if col_key in ("lot_id", "wafer_id") and any(c in str(filter_val) for c in (',', '，')):
+                                    tokens = [t.strip() for t in str(filter_val).replace('，', ',').split(',') if t.strip()]
+                                    if tokens:
+                                        query = query.filter(or_(*[col_attr.ilike(f"%{t}%") for t in tokens]))
+                                else:
+                                    query = query.filter(col_attr.ilike(f"%{filter_val}%"))
                             elif filter_type_cond == "equals":
                                 query = query.filter(col_attr == filter_val)
                             elif filter_type_cond == "startsWith":

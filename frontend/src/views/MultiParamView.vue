@@ -42,18 +42,11 @@
         <div class="options-left">
           <div class="nav-group">
             <button @click="prevParam">◀ PREV</button>
-            <select v-model="currentParamName" @change="onParamSelectChange">
-              <template v-if="trimMode">
-                <option v-for="g in trimGroups" :key="g.base_param" :value="g.base_param">
-                  {{ g.item_number }}:{{ g.base_param }}
-                </option>
-              </template>
-              <template v-else>
-                <option v-for="item in paramList" :key="item.item_name" :value="item.item_name">
-                  {{ item.item_number }}:{{ item.item_name }}
-                </option>
-              </template>
-            </select>
+            <SearchableParamSelect
+              v-model="currentParamName"
+              :options="paramSelectOptions"
+              @change="onParamSelectChange"
+            />
             <button @click="nextParam">NEXT ▶</button>
           </div>
 
@@ -63,6 +56,7 @@
               <option value="all">All Data</option>
               <option value="robust">Robust Data</option>
               <option value="filter_by_limit">Filter By Limit</option>
+              <option value="fail_data">Fail Data</option>
               <option value="filter_by_sigma">Filter by Sigma</option>
               <option value="custom">Custom</option>
             </select>
@@ -143,6 +137,9 @@
                     <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:95px">
                       all_mean{{ trimDeltaUnitInfo().unit ? ` (${trimDeltaUnitInfo().unit})` : '' }}
                     </th>
+                    <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:85px" title="all_mean / Pre_mean 百分比">
+                      percent
+                    </th>
                     <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:70px">
                       Qty
                     </th>
@@ -160,6 +157,7 @@
                     <td style="font-weight:600">{{ getTrimStepPreMeanDisplay(step) }}</td>
                     <td style="font-weight:600">{{ getTrimStepPostMeanDisplay(step) }}</td>
                     <td style="font-weight:600;color:#1890ff">{{ getTrimStepAllMeanDisplay(step) }}</td>
+                    <td style="font-weight:600;color:#722ed1">{{ getTrimStepPercentDisplay(step) }}</td>
                     <td style="font-weight:600;color:#555">{{ getTrimStepQty(step) }}</td>
                     <td
                       v-for="lot in displayedTrimLots"
@@ -244,17 +242,19 @@
           <table class="stats-table">
             <thead>
               <tr>
-                <th>LOT</th>
-                <th>Exec Qty</th>
-                <th>Failures</th>
-                <th>Yield</th>
-                <th>L.Limit</th>
-                <th>U.Limit</th>
-                <th>Min</th>
-                <th>Max</th>
-                <th>Mean</th>
-                <th>Stdev</th>
-                <th>CPK</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'lot')">LOT{{ sortIndicator(currentTab?.id, 'lot') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'exec_qty')">Exec Qty{{ sortIndicator(currentTab?.id, 'exec_qty') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'failures')">Failures{{ sortIndicator(currentTab?.id, 'failures') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'yield')">Yield{{ sortIndicator(currentTab?.id, 'yield') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'l_limit')">L.Limit{{ sortIndicator(currentTab?.id, 'l_limit') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'u_limit')">U.Limit{{ sortIndicator(currentTab?.id, 'u_limit') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'min')">Min{{ sortIndicator(currentTab?.id, 'min') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'max')">Max{{ sortIndicator(currentTab?.id, 'max') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'mean')">Mean{{ sortIndicator(currentTab?.id, 'mean') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'stdev')">Stdev{{ sortIndicator(currentTab?.id, 'stdev') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'cpk')">CPK{{ sortIndicator(currentTab?.id, 'cpk') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'mp_tester')">MP_Tester{{ sortIndicator(currentTab?.id, 'mp_tester') }}</th>
+                <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'probecard')">ProbeCard{{ sortIndicator(currentTab?.id, 'probecard') }}</th>
               </tr>
             </thead>
             <tbody v-if="currentTab?.options.histMode === 'single'">
@@ -270,12 +270,14 @@
                 <td>{{ fmtNum(currentTab.data.overall_stats?.mean) }}</td>
                 <td>{{ fmtNum(currentTab.data.overall_stats?.stdev) }}</td>
                 <td :style="cpkStyle(currentTab.data.overall_stats?.cpk)">{{ fmtNum(currentTab.data.overall_stats?.cpk) }}</td>
+                <td></td>
+                <td></td>
               </tr>
             </tbody>
             <tbody v-else>
-              <tr v-for="(lot, idx) in currentTab.data.lots" :key="lot.lot_id">
+              <tr v-for="lot in sortedLots(currentTab)" :key="lot.lot_id">
                 <td>
-                  <span class="lot-dot" :style="{ background: LOT_COLORS[idx % LOT_COLORS.length] }"></span>
+                  <span class="lot-dot" :style="{ background: LOT_COLORS[origLotIndex(currentTab, lot) % LOT_COLORS.length] }"></span>
                   {{ getLotDisplayName(lot) }}
                 </td>
                 <td>{{ lot.stats?.exec_qty ?? '-' }}</td>
@@ -288,6 +290,8 @@
                 <td>{{ fmtNum(lot.stats?.mean) }}</td>
                 <td>{{ fmtNum(lot.stats?.stdev) }}</td>
                 <td :style="cpkStyle(lot.stats?.cpk)">{{ fmtNum(lot.stats?.cpk) }}</td>
+                <td>{{ lot.mp_tester || '' }}</td>
+                <td>{{ lot.probecard || '' }}</td>
               </tr>
             </tbody>
           </table>
@@ -308,6 +312,7 @@ import { useRoute } from 'vue-router'
 import * as echarts from 'echarts'
 import api from '@/api'
 import TrimOptimizerPanel from '@/components/TrimOptimizerPanel.vue'
+import SearchableParamSelect from '@/components/SearchableParamSelect.vue'
 
 const route = useRoute()
 const lotIdsStr = route.query.lot_ids as string
@@ -566,6 +571,24 @@ function getTrimStepAllMeanDisplay(step: any): string {
   if (rawVal == null || isNaN(rawVal)) return '-'
   const { factor } = trimDeltaUnitInfo()
   return (rawVal * factor).toFixed(4)
+}
+
+function getTrimStepPercentDisplay(step: any): string {
+  if (!step) return '-'
+  if (step.step_index === 0) return '0.00%'
+  const lots = displayedTrimLots.value
+  let rawPre: number | null = null
+  let rawDelta: number | null = null
+  if (lots.length === 1) {
+    const lotStep = lots[0].steps?.find((s: any) => s.step_index === step.step_index)
+    rawPre = lotStep?.pre_mean ?? null
+    rawDelta = getStepAllMean(lotStep)
+  } else {
+    rawPre = step.pre_mean ?? null
+    rawDelta = getStepAllMean(step)
+  }
+  if (rawDelta == null || isNaN(rawDelta) || rawPre == null || isNaN(rawPre) || rawPre === 0) return '-'
+  return `${((rawDelta / rawPre) * 100).toFixed(2)}%`
 }
 
 function getTrimStepQty(step: any): number | string {
@@ -896,7 +919,14 @@ function renderTrimScatter() {
         }
         let content = ''
         if (stepInfo) {
-          content = `<div style="margin-bottom:4px"><b>all_mean (Post-Pre):</b> <span style="color:#722ed1;font-weight:bold">${getStepAllMean(stepInfo) != null ? (getStepAllMean(stepInfo)! * factor).toFixed(4) : '-'}</span> ${deltaUnit || ''}</div>
+          const rawAllMean = getStepAllMean(stepInfo)
+          const pctStr = stepInfo.step_index === 0
+            ? '0.00%'
+            : (rawAllMean != null && stepInfo.pre_mean != null && stepInfo.pre_mean !== 0
+              ? `${((rawAllMean / stepInfo.pre_mean) * 100).toFixed(2)}%`
+              : '-')
+          const pctHtml = pctStr !== '-' ? ` <span style="color:#722ed1;font-weight:bold">(${pctStr})</span>` : ''
+          content = `<div style="margin-bottom:4px"><b>all_mean (Post-Pre):</b> <span style="color:#722ed1;font-weight:bold">${rawAllMean != null ? (rawAllMean * factor).toFixed(4) : '-'}</span> ${deltaUnit || ''}${pctHtml}</div>
             <div style="font-size:11px;color:#666;margin-top:2px">Pre_mean: <b>${stepInfo.pre_mean != null ? stepInfo.pre_mean.toFixed(4) : '-'}</b> | Post_mean: <b>${stepInfo.post_mean != null ? stepInfo.post_mean.toFixed(4) : '-'}</b> | Qty: <b>${stepInfo.exec_qty ?? '-'}</b></div>`
         }
         paramArr.forEach((p: any) => {
@@ -972,6 +1002,19 @@ function onTrimCalcInputChange() {
   renderTrimScatter()
 }
 
+const paramSelectOptions = computed(() => {
+  if (trimMode.value) {
+    return trimGroups.value.map(g => ({
+      value: g.base_param,
+      label: `${g.item_number}:${g.base_param}`,
+    }))
+  }
+  return paramList.value.map(item => ({
+    value: item.item_name,
+    label: `${item.item_number}:${item.item_name}`,
+  }))
+})
+
 function onParamSelectChange() {
   if (trimMode.value) {
     selectedTrimGroup.value = currentParamName.value
@@ -1021,6 +1064,80 @@ function getLotDisplayName(lot: any) {
   if (custom) return custom
   if (lot?.lot_id_str && lot?.wafer_id) return `${lot.lot_id_str}-${lot.wafer_id}`
   return lot?.wafer_id || lot?.lot_id_str || lot?.filename
+}
+
+// ── 统计表表头排序（仅影响表格行顺序，不影响下方图表） ──
+type StatsSortDir = 'asc' | 'desc'
+const statsSortStates = ref<Record<string, { key: string; dir: StatsSortDir }>>({})
+
+// 点击循环：正序 → 倒序 → 恢复默认
+function toggleStatsSort(tabId: string | undefined, key: string) {
+  if (!tabId) return
+  const cur = statsSortStates.value[tabId]
+  const curDir = cur && cur.key === key ? cur.dir : null
+  if (curDir === null) {
+    statsSortStates.value[tabId] = { key, dir: 'asc' }
+  } else if (curDir === 'asc') {
+    statsSortStates.value[tabId] = { key, dir: 'desc' }
+  } else {
+    delete statsSortStates.value[tabId]
+  }
+}
+
+// 表头排序指示符（▲ / ▼）
+function sortIndicator(tabId: string | undefined, key: string) {
+  if (!tabId) return ''
+  const cur = statsSortStates.value[tabId]
+  if (cur && cur.key === key) return cur.dir === 'asc' ? ' ▲' : ' ▼'
+  return ''
+}
+
+// 按列 key 提取排序值
+function lotSortValue(lot: any, key: string): any {
+  const st = lot?.stats ?? {}
+  switch (key) {
+    case 'lot': return getLotDisplayName(lot)
+    case 'exec_qty': return st.exec_qty ?? null
+    case 'failures': return st.fail_count ?? null
+    case 'yield': return st.yield_rate ?? null
+    case 'l_limit': return currentTab.value?.data?.lower_limit ?? null
+    case 'u_limit': return currentTab.value?.data?.upper_limit ?? null
+    case 'min': return st.min_val ?? null
+    case 'max': return st.max_val ?? null
+    case 'mean': return st.mean ?? null
+    case 'stdev': return st.stdev ?? null
+    case 'cpk': return st.cpk ?? null
+    case 'mp_tester': return lot.mp_tester || ''
+    case 'probecard': return lot.probecard || ''
+    default: return null
+  }
+}
+
+// 原始 LOT 顺序索引（保证排序后表格色点与图表图例颜色一致）
+function origLotIndex(tab: any, lot: any): number {
+  const idx = (tab?.data?.lots ?? []).findIndex((l: any) => l.lot_id === lot.lot_id)
+  return idx >= 0 ? idx : 0
+}
+
+// 表格专用：对 lots 的副本排序（空值固定排最后）
+function sortedLots(tab: any) {
+  const list = [...(tab?.data?.lots ?? [])]
+  const st = tab ? statsSortStates.value[tab.id] : null
+  if (!st) return list
+  const val = (row: any) => lotSortValue(row, st.key)
+  list.sort((a, b) => {
+    const va = val(a)
+    const vb = val(b)
+    const aEmpty = va == null || va === ''
+    const bEmpty = vb == null || vb === ''
+    if (aEmpty && bEmpty) return 0
+    if (aEmpty) return 1
+    if (bEmpty) return -1
+    if (va < vb) return st.dir === 'asc' ? -1 : 1
+    if (va > vb) return st.dir === 'asc' ? 1 : -1
+    return 0
+  })
+  return list
 }
 
 async function fetchParamList() {
@@ -1451,6 +1568,8 @@ function renderHist(tabId: string) {
       countValid++
     }
   })
+  if (!isFinite(globalMin)) globalMin = edges[0]
+  if (!isFinite(globalMax)) globalMax = edges[edges.length - 1]
 
   const isSingleMode = tab.options.histMode === 'single'
 
@@ -1997,7 +2116,7 @@ onMounted(async () => {
 .stats-wrap {
   overflow-x: auto;
   flex-shrink: 0;
-  width: 840px;
+  width: 1040px;
 }
 
 .stats-table { border-collapse: collapse; font-size: 12px; width: 100%; }
@@ -2008,6 +2127,8 @@ onMounted(async () => {
   white-space: nowrap;
 }
 .stats-table th { background: #fafafa; color: #666; }
+.stats-table th.th-sortable { cursor: pointer; user-select: none; }
+.stats-table th.th-sortable:hover { background: #eef1f4; }
 
 .lot-dot {
   display: inline-block;

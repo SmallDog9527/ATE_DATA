@@ -1,0 +1,5 @@
+[
+  { "key": "tms", "name": "TMS测试数据", "url": "http://192.168.1.200:8085" },
+  { "key": "data_center", "name": "测试数据中心", "url": "http://192.168.21.29:5174/login" },
+  { "key": "tester3001", "name": "Tester:3001", "url": "http://192.168.1.111:3001" }
+]

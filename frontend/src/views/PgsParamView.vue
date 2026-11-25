@@ -46,6 +46,17 @@
             <button v-if="!isDataProgram" class="ptab ptab-excel" @click="exportToExcel">
               📥 导出 Excel
             </button>
+            <button
+              v-if="!isDataProgram"
+              class="ptab ptab-ai-check"
+              :class="{ 'ptab-ai-has-report': aiCheckHasReport, 'ptab-ai-running': aiCheckRunning }"
+              @click="openAiCheck"
+              :title="aiCheckHasReport ? '已有 AI 检查报告，点击查看或重新分析' : '调用 AI 助手程序检查技能进行检测分析'"
+            >
+              🤖 AI check
+              <span v-if="aiCheckRunning" class="ai-check-dot running"></span>
+              <span v-else-if="aiCheckHasReport" class="ai-check-dot done"></span>
+            </button>
           </div>
         </div>
       </div>
@@ -979,6 +990,22 @@
         </div>
       </div>
     </div>
+
+    <AiPgsCheckPanel
+      v-if="!isDataProgram && currentId"
+      ref="aiCheckPanelRef"
+      :upload-id="currentId"
+      :product-name="productName"
+      :program-version="currentPgs?.program_version || ''"
+      :filename="currentPgs?.filename || ''"
+      :pgs-version="currentPgs?.pgs_version ?? null"
+      :params-count="params.length"
+      :summary-count="summary.length"
+      :has-qa-data="hasQaData"
+      :qa-alert-count="qaAlertNames.length"
+      :qa-alert-sample="qaAlertNames"
+      @status-change="onAiCheckStatusChange"
+    />
   </div>
 </template>
 
@@ -993,9 +1020,31 @@ import { cpp } from '@codemirror/lang-cpp'
 import api from '@/api'
 import ExcelJS from 'exceljs'
 import { saveAs } from 'file-saver'
+import AiPgsCheckPanel from '@/components/AiPgsCheckPanel.vue'
 
 const route  = useRoute()
 const router = useRouter()
+
+const aiCheckPanelRef = ref<InstanceType<typeof AiPgsCheckPanel> | null>(null)
+const aiCheckHasReport = ref(false)
+const aiCheckRunning = ref(false)
+
+const qaAlertNames = computed<string[]>(() => {
+  if (!hasQaData.value) return []
+  return params.value
+    .filter((p: any) => p.is_qa && (isQaMinRedRow(p) || isQaMaxRedRow(p)))
+    .map((p: any) => `${p.function || ''}:${p.symbol || ''}`.replace(/^:/, ''))
+    .filter(Boolean)
+})
+
+function openAiCheck() {
+  aiCheckPanelRef.value?.openOrTriggerCheck()
+}
+
+function onAiCheckStatusChange(payload: { hasReport: boolean; isRunning: boolean }) {
+  aiCheckHasReport.value = payload.hasReport
+  aiCheckRunning.value = payload.isRunning
+}
 
 const productName = computed(() => route.params.productName as string)
 const currentId   = computed(() => Number(route.params.id))
@@ -3966,6 +4015,36 @@ onBeforeUnmount(() => { destroyCppCodeMirrorViews() })
 .ptab-excel:hover {
   background: #15803d !important;
   color: white !important;
+}
+.ptab-ai-check {
+  margin-left: 8px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
+  color: #ffffff !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ptab-ai-check:hover {
+  background: linear-gradient(135deg, #4338ca, #6d28d9) !important;
+  color: #ffffff !important;
+}
+.ai-check-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.ai-check-dot.done {
+  background: #4ade80;
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35);
+}
+.ai-check-dot.running {
+  background: #facc15;
+  animation: aiCheckPulse 1.1s infinite ease-in-out;
+}
+@keyframes aiCheckPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
 }
 
 /* ── VS 对比栏 ── */

@@ -45,7 +45,7 @@ def apply_filter(
 ) -> np.ndarray:
     """
     按Filter类型筛选数据
-    filter_type: all / robust / filter_by_limit / filter_by_sigma / custom
+    filter_type: all / robust / filter_by_limit / fail_data / filter_by_sigma / custom
     """
     data = data[~np.isnan(data)]
 
@@ -67,6 +67,15 @@ def apply_filter(
         if ul is not None:
             data = data[data <= ul]
         return data
+
+    elif filter_type == 'fail_data':
+        # Keep only out-of-limit fail data (< ll or > ul)
+        fail_mask = np.zeros(len(data), dtype=bool)
+        if ll is not None:
+            fail_mask |= (data < ll)
+        if ul is not None:
+            fail_mask |= (data > ul)
+        return data[fail_mask]
 
     elif filter_type == 'filter_by_sigma':
         # 按 sigma 筛选时不改变极值，仅通过更新 limit 并重新统计，这里不实际过滤数据
@@ -149,19 +158,11 @@ def calc_hist_edges(filtered_all: np.ndarray, ll: Optional[float], ul: Optional[
     (edges, exceeds_limit, ll_bin_index, ul_bin_index)
     """
     NUM_BINS = 50
-    if len(filtered_all) > 1:
+    if len(filtered_all) >= 1:
         global_min = float(np.min(filtered_all))
         global_max = float(np.max(filtered_all))
 
-        if global_min == global_max:
-            center = global_min
-            half = abs(center) * 0.5 if center != 0 else 0.5
-            global_min = center - half
-            global_max = center + half
-            _, global_edges = np.histogram(filtered_all, bins=NUM_BINS, range=(global_min, global_max))
-            return global_edges, False, None, None
-            
-        elif ll is not None and ul is not None and ll != ul and (global_min < ll or global_max > ul):
+        if ll is not None and ul is not None and ll < ul and (global_min < ll or global_max > ul):
             # Data exceeds limits, use non-uniform bins
             exceeds_limit = True
             n_below = 10
@@ -184,11 +185,22 @@ def calc_hist_edges(filtered_all: np.ndarray, ll: Optional[float], ul: Optional[
 
             global_edges = np.concatenate([edges_below, edges_mid[1:], edges_above[1:]])
             return global_edges, True, ll_bin_index, ul_bin_index
+        elif global_min == global_max:
+            center = global_min
+            half = abs(center) * 0.5 if center != 0 else 0.5
+            global_min = center - half
+            global_max = center + half
+            _, global_edges = np.histogram(filtered_all, bins=NUM_BINS, range=(global_min, global_max))
+            return global_edges, False, None, None
         else:
             _, global_edges = np.histogram(filtered_all, bins=NUM_BINS, range=(global_min, global_max))
             return global_edges, False, None, None
     else:
-        global_edges = np.linspace(0, 1, NUM_BINS + 1)
+        if ll is not None and ul is not None and ll < ul:
+            margin = (ul - ll) * 0.1
+            global_edges = np.linspace(ll - margin, ul + margin, NUM_BINS + 1)
+        else:
+            global_edges = np.linspace(0, 1, NUM_BINS + 1)
         return global_edges, False, None, None
 
 

@@ -1,0 +1,12 @@
+.git
+app
+backend/python
+tools/node
+**/node_modules
+data/updates
+data/logs
+sessions
+*.exe
+*.vbs
+*.bat
+*.cmd

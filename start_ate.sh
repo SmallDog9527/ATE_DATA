@@ -77,8 +77,8 @@ if [ "$DEV_MODE" = true ]; then
     echo -e "${RED}提示：请手动在另一个终端启动 Backend 和 Frontend${NC}"
 else
     # Version info is maintained in backend/app/version_history.json and version.txt
-    echo -e "${YELLOW}[2/3] 启动 Backend (FastAPI) + Frontend (Vue/Vite) 容器...${NC}"
-    docker compose up $COMPOSE_UP_ARGS backend frontend
+    echo -e "${YELLOW}[2/3] 启动 Backend (FastAPI) + Frontend (Vue/Vite) + ChipAgent + Anti-VPN 容器...${NC}"
+    docker compose up $COMPOSE_UP_ARGS backend frontend chip_agent sing-box antigravity-manager
 fi
 
 # 3. 启动业务服务（可选）

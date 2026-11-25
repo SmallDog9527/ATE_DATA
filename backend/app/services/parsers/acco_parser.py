@@ -30,6 +30,7 @@ parse_acco.py  —  通用 ACCO/STS8200/STS8300/T2K/TMT/ETS364 数据解析器
 
 import re
 import os
+import zipfile
 import pandas as pd
 from datetime import datetime
 from typing import Optional
@@ -79,6 +80,12 @@ META_KEYS: dict[str, list[str]] = {
     'tester_id': [
         '[TesterID]', 'Tester ID:', 'Tester Name :', 'Tester Name:', 'Data collected on station,',
     ],
+    'total_testing_time': [
+        'Total Testing Time:', 'Total Testing Time', '[Total Testing Time]',
+    ],
+    'idle_time': [
+        'Idle Time:', 'Idle Time', '[Idle Time]',
+    ],
 }
 
 # 关键列的多名映射 → 标准列名
@@ -127,6 +134,47 @@ _DATETIME_FMTS = [
     '%Y%m%d%H%M%S',           # 纯数字 20250314114627
     '%Y%m%d',
 ]
+
+
+def parse_duration_to_hours(raw: Optional[str]) -> Optional[float]:
+    """
+    Parse a duration string into hours (float rounded to 4 decimals).
+    Supported formats:
+    - "0 day 0:22:22" or "1 days 12:30:00"
+    - "HH:MM:SS"
+    - Raw numeric string
+    """
+    if not raw or not isinstance(raw, str):
+        return None
+    s = raw.strip()
+    if not s or s.lower() in ('null', 'none', '-'):
+        return None
+
+    # Format: "X day(s) H:M:S"
+    m = re.match(r'^(\d+)\s*days?\s+(\d+):(\d+):(\d+)$', s, re.IGNORECASE)
+    if m:
+        days, hrs, mins, secs = map(int, m.groups())
+        return round(days * 24.0 + hrs + mins / 60.0 + secs / 3600.0, 4)
+
+    # Format: "H:M:S"
+    m = re.match(r'^(\d+):(\d+):(\d+)$', s)
+    if m:
+        hrs, mins, secs = map(int, m.groups())
+        return round(hrs + mins / 60.0 + secs / 3600.0, 4)
+
+    # Format: "M:S"
+    m = re.match(r'^(\d+):(\d+)$', s)
+    if m:
+        mins, secs = map(int, m.groups())
+        return round(mins / 60.0 + secs / 3600.0, 4)
+
+    try:
+        val = float(s)
+        return round(val, 4)
+    except ValueError:
+        pass
+
+    return None
 
 
 def parse_datetime_str(raw: str) -> Optional[str]:
@@ -551,10 +599,17 @@ def parse_acco(filepath: str, tester: str) -> ParsedData:
 
     # ── 读文件 ────────────────────────────────────────────────────
     try:
-        with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-            raw_lines = f.readlines()
+        if filepath.lower().endswith('.zip'):
+            with zipfile.ZipFile(filepath, 'r') as zf:
+                csv_members = [m for m in zf.namelist() if m.lower().endswith('.csv')]
+                target_member = csv_members[0] if csv_members else zf.namelist()[0]
+                with zf.open(target_member) as f:
+                    raw_lines = [line.decode('utf-8', errors='ignore') for line in f.readlines()]
+        else:
+            with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+                raw_lines = f.readlines()
     except Exception as e:
-        result.error = f"文件读取失败: {e}"
+        result.error = f"File read failed: {e}"
         return result
 
     # ── 1. Locate column header row and data start row ─────────────────
@@ -606,6 +661,8 @@ def parse_acco(filepath: str, tester: str) -> ParsedData:
     result.beginning_time = meta.get('beginning_time')
     result.ending_time    = meta.get('ending_time')
     result.handler        = meta.get('handler')
+    result.total_testing_time = parse_duration_to_hours(meta.get('total_testing_time'))
+    result.idle_time          = parse_duration_to_hours(meta.get('idle_time'))
 
     # ── 测试时间综合提取 ─────────────────────────────────────────
     # 优先级：数据中的精确时间 > 数据中的日期 > 文件名中的时间戳
@@ -822,13 +879,16 @@ def parse_acco(filepath: str, tester: str) -> ParsedData:
 
     df = df.dropna(subset=['SITE_NUM']).reset_index(drop=True)
 
-    # 判定是否有坐标：除了存在列且有非空值外，还需要至少有一个非 (0,0) 的坐标
-    # 这能有效区分「带 0,0 占位符的 FT 数据」和「真正的 CP 数据」
-    has_coords = (
-        x_col is not None and 
-        df['X_COORD'].notna().any() and 
-        ((df['X_COORD'] != 0) | (df['Y_COORD'] != 0)).any()
+    # Require at least one valid in-range non-zero wafer coordinate (exclude -32768 / (0, 0) sentinels)
+    valid_coord_mask = (
+        df['X_COORD'].notna() &
+        (df['X_COORD'].abs() <= 999) &
+        (
+            (df['X_COORD'] != 0) |
+            (df['Y_COORD'].notna() & (df['Y_COORD'] != 0) & (df['Y_COORD'].abs() <= 999))
+        )
     )
+    has_coords = (x_col is not None and bool(valid_coord_mask.any()))
 
     # ── 8. 测试阶段识别 ───────────────────────────────────────────
     from app.services.parsers.detector import detect_test_stage

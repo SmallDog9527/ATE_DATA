@@ -1,0 +1,23 @@
+agent-default-model:
+  provider: halo
+  model: glm-5.2
+  reasoningEffort: off
+ui-onboarding:
+  welcomeNoticeVersion: 2026-08-13.1
+agent-presets:
+  default: standard
+permission:
+  defaultPreset: danger-full-access
+chipagent-config:
+  agent_name: ChipAgent
+  system_prompt: 请始终使用中文进行思考、推理和回答；仅代码、芯片型号、手册术语等原文内容保留英文。
+  compress_threshold: 1.0
+  temperature: ''
+  model_params:
+    top_p: null
+    max_tokens: null
+    frequency_penalty: null
+    presence_penalty: null
+    seed: null
+ui-conversation:
+  busyEnter: steer

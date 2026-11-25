@@ -72,18 +72,11 @@
             <div class="options-left">
               <div class="nav-group">
                 <button @click="prevParam">◀ PREV</button>
-                <select v-model="currentParamName" @change="onParamSelectChange">
-                  <template v-if="currentTab?.options.trim_step_mode">
-                    <option v-for="g in trimGroupList" :key="g.base_param" :value="g.base_param">
-                      {{ g.item_number }}:{{ g.base_param }}
-                    </option>
-                  </template>
-                  <template v-else>
-                    <option v-for="item in paramList" :key="item.item_name" :value="item.item_name">
-                      {{ item.item_number }}:{{ item.item_name }}
-                    </option>
-                  </template>
-                </select>
+                <SearchableParamSelect
+                  v-model="currentParamName"
+                  :options="mainParamSelectOptions"
+                  @change="onParamSelectChange"
+                />
                 <button @click="nextParam">NEXT ▶</button>
               </div>
 
@@ -93,6 +86,7 @@
                   <option value="all">All Data</option>
                   <option value="robust">Robust Data</option>
                   <option value="filter_by_limit">Filter By Limit</option>
+                  <option value="fail_data">Fail Data</option>
                   <option value="filter_by_sigma">Filter by Sigma</option>
                   <option value="custom">Custom</option>
                 </select>
@@ -130,28 +124,30 @@
             <table>
               <thead>
                 <tr>
-                  <th>SITE</th>
-                  <th>Passes</th>
-                  <th>Failures</th>
-                  <th>Exec Qty</th>
-                  <th>Yield</th>
-                  <th>Limit_L</th>
-                  <th>Limit_H</th>
-                  <th>Min</th>
-                  <th>Max</th>
-                  <th>Delta</th>
-                  <th>Mean</th>
-                  <th>Stdev</th>
-                  <th>CPK</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'site')">SITE{{ sortIndicator(currentTab?.id, 'site') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'passes')">Passes{{ sortIndicator(currentTab?.id, 'passes') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'failures')">Failures{{ sortIndicator(currentTab?.id, 'failures') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'exec_qty')">Exec Qty{{ sortIndicator(currentTab?.id, 'exec_qty') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'yield')">Yield{{ sortIndicator(currentTab?.id, 'yield') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'limit_l')">Limit_L{{ sortIndicator(currentTab?.id, 'limit_l') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'limit_h')">Limit_H{{ sortIndicator(currentTab?.id, 'limit_h') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'min')">Min{{ sortIndicator(currentTab?.id, 'min') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'max')">Max{{ sortIndicator(currentTab?.id, 'max') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'delta')">Delta{{ sortIndicator(currentTab?.id, 'delta') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'mean')">Mean{{ sortIndicator(currentTab?.id, 'mean') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'stdev')">Stdev{{ sortIndicator(currentTab?.id, 'stdev') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'cpk')">CPK{{ sortIndicator(currentTab?.id, 'cpk') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'mp_tester')">MP_Tester{{ sortIndicator(currentTab?.id, 'mp_tester') }}</th>
+                  <th class="th-sortable" @click="toggleStatsSort(currentTab?.id, 'probecard')">ProbeCard{{ sortIndicator(currentTab?.id, 'probecard') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="s in displayedSites(currentTab)" :key="s.site">
+                <tr v-for="s in sortedSites(currentTab)" :key="s.site">
                   <td><span class="site-cell-label">{{ s.site === 0 ? 'ALL' : `Site${s.site}` }}</span></td>
                   <td>{{ s.stats.exec_qty - s.stats.fail_count }}</td>
                   <td>{{ s.stats.fail_count }}</td>
                   <td>{{ s.stats.exec_qty }}</td>
-                  <td>{{ s.stats.yield_rate ? (s.stats.yield_rate * 100).toFixed(2) + '%' : '-' }}</td>
+                  <td>{{ s.stats.exec_qty > 0 && s.stats.yield_rate != null ? (s.stats.yield_rate * 100).toFixed(2) + '%' : '-' }}</td>
                   <td>{{ currentTab.data.lower_limit?.toFixed(4) ?? '-' }}</td>
                   <td>{{ currentTab.data.upper_limit?.toFixed(4) ?? '-' }}</td>
                   <td>{{ s.stats.min_val?.toFixed(4) ?? '-' }}</td>
@@ -160,6 +156,8 @@
                   <td>{{ s.stats.mean?.toFixed(4) ?? '-' }}</td>
                   <td>{{ s.stats.stdev?.toFixed(4) ?? '-' }}</td>
                   <td :style="cpkColor(s.stats.cpk)">{{ s.stats.cpk?.toFixed(4) ?? '-' }}</td>
+                  <td>{{ lotInfo?.mp_tester || '' }}</td>
+                  <td>{{ lotInfo?.probecard || '' }}</td>
                 </tr>
               </tbody>
             </table>
@@ -205,14 +203,23 @@
                     <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:95px">
                       all_mean{{ trimDeltaUnitInfo(currentTab).unit ? ` (${trimDeltaUnitInfo(currentTab).unit})` : '' }}
                     </th>
+                    <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:85px" title="all_mean / Pre_mean 百分比">
+                      percent
+                    </th>
                     <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:70px">
                       Qty
                     </th>
                   </template>
                   <!-- Scan mode header -->
                   <template v-else>
-                    <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:90px">
-                      ALL Mean
+                    <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:95px">
+                      ALL Mean{{ currentTab.data.unit ? ` (${currentTab.data.unit})` : '' }}
+                    </th>
+                    <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:95px" title="当前 Step ALL Mean 相对 Step 0 的差值">
+                      delta{{ trimDeltaUnitInfo(currentTab).unit ? ` (${trimDeltaUnitInfo(currentTab).unit})` : '' }}
+                    </th>
+                    <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:85px" title="delta / Step 0 ALL Mean 百分比">
+                      percent
                     </th>
                   </template>
                   <th
@@ -238,11 +245,14 @@
                     <td style="font-weight:600">{{ getTrimStepPreMeanDisplay(currentTab, step) }}</td>
                     <td style="font-weight:600">{{ getTrimStepPostMeanDisplay(currentTab, step) }}</td>
                     <td style="font-weight:600;color:#1890ff">{{ getTrimStepAllMeanDisplay(currentTab, step) }}</td>
+                    <td style="font-weight:600;color:#722ed1">{{ getTrimStepPercentDisplay(currentTab, step) }}</td>
                     <td style="font-weight:600;color:#555">{{ getTrimStepQty(currentTab, step) }}</td>
                   </template>
                   <!-- Scan mode cell -->
                   <template v-else>
                     <td style="font-weight:600">{{ getTrimStepAllMean(currentTab, step)?.toFixed(4) ?? '-' }}</td>
+                    <td style="font-weight:600;color:#1890ff">{{ getTrimScanStepDeltaDisplay(currentTab, step) }}</td>
+                    <td style="font-weight:600;color:#722ed1">{{ getTrimScanStepPercentDisplay(currentTab, step) }}</td>
                   </template>
                   <td
                     v-for="s in displayedTrimSites(currentTab)"
@@ -345,7 +355,7 @@
               :ref="el => setChartRef(currentTab?.id, 'scatter', el)"
               :style="{ width: vsMode ? '100%' : (currentTab?.options.scatter_zoom_2x ? '1560px' : '1060px'), height: (currentTab?.options.scatter_zoom_2x ? '800px' : '400px') }"
             ></div>
-            <div class="chart-legend">
+            <div class="chart-legend" v-if="!currentTab?.options.trim_step_mode">
               <span
                 v-for="s in chartSites(currentTab)"
                 :key="'sl'+s.site"
@@ -377,7 +387,115 @@
           </div>
 
           <!-- Wafer Map -->
-          <div v-if="currentTab.options.show_map && currentTab.data && lotInfo?.data_type === 'CP'" class="chart-container" style="flex-direction:column;align-items:center">
+          <div v-if="currentTab.options.show_map && currentTab.data && lotInfo?.data_type === 'CP'" class="chart-container wafer-map-container" style="flex-direction:column;align-items:center">
+            <div class="wafer-coord-panel" @click.stop>
+              <div class="wafer-coord-box">
+                <label>X=</label>
+                <input v-model="mapCoordX" type="number" step="1" class="wafer-coord-input" @keyup.enter="locateWaferDie(currentTab?.id)" />
+                <label>Y=</label>
+                <input v-model="mapCoordY" type="number" step="1" class="wafer-coord-input" @keyup.enter="locateWaferDie(currentTab?.id)" />
+                <button type="button" class="wafer-coord-btn" @click="locateWaferDie(currentTab?.id)">确认</button>
+              </div>
+              <div v-if="mapCoordError" class="wafer-coord-error">{{ mapCoordError }}</div>
+              <div v-if="mainTrimPanel.visible" class="wafer-trim-table-box">
+                <div class="wafer-trim-header">
+                  <span>{{ mainTrimPanel.mode === 'trim' ? 'Trim' : '原始数据' }} ({{ mainTrimPanel.x }}, {{ mainTrimPanel.y }})<template v-if="mainTrimPanel.runs.length > 1"> · {{ mainTrimPanel.runs.length }}次</template></span>
+                  <div class="wafer-trim-actions">
+                    <button
+                      v-if="mainTrimPanel.mode === 'trim'"
+                      type="button"
+                      class="wafer-trim-pick-btn"
+                      @click="openTrimPicker(currentTab?.id, 'pre')"
+                    >选参</button>
+                    <button
+                      v-else
+                      type="button"
+                      class="wafer-trim-pick-btn"
+                      @click="openCustomCoordPicker(currentTab?.id)"
+                    >+ 追加参数</button>
+                    <button type="button" class="wafer-trim-close-btn" @click="mainTrimPanel.visible = false">×</button>
+                  </div>
+                </div>
+                <div class="wafer-trim-table-wrap">
+                  <table class="wafer-trim-table">
+                    <thead>
+                      <tr>
+                        <th>编号</th>
+                        <th>参数</th>
+                        <template v-if="mainTrimPanel.runs.length <= 1">
+                          <th>值</th>
+                        </template>
+                        <template v-else>
+                          <th v-for="r in mainTrimPanel.runs" :key="r.run_index" :title="r.site != null ? `Site ${r.site}` : ''">
+                            第{{ r.run_index }}次
+                          </th>
+                        </template>
+                      </tr>
+                    </thead>
+                    <tbody v-if="mainTrimPanel.mode === 'trim'">
+                      <tr v-for="slotKey in TRIM_SLOT_KEYS" :key="slotKey">
+                        <td class="trim-col-num">{{ mainTrimPanel.slots[slotKey].item_number ?? '-' }}</td>
+                        <td
+                          class="trim-col-param"
+                          :title="mainTrimPanel.slots[slotKey].item_name ? `${mainTrimPanel.slots[slotKey].item_name}（点击选择/更换参数）` : '点击从参数表选择参数'"
+                          @click="openTrimPicker(currentTab?.id, slotKey)"
+                        >
+                          <span v-if="mainTrimPanel.slots[slotKey].item_name" class="trim-param-name">{{ mainTrimPanel.slots[slotKey].item_name }}</span>
+                          <span v-else class="trim-param-empty">选择...</span>
+                        </td>
+                        <template v-if="mainTrimPanel.loading">
+                          <td :colspan="Math.max(1, mainTrimPanel.runs.length)" class="trim-col-val">...</td>
+                        </template>
+                        <template v-else-if="mainTrimPanel.runs.length === 0">
+                          <td class="trim-col-val">-</td>
+                        </template>
+                        <template v-else>
+                          <td v-for="r in mainTrimPanel.runs" :key="r.run_index" class="trim-col-val">
+                            {{ formatTrimCellVal(mainTrimPanel.slots[slotKey].item_name ? r.values[mainTrimPanel.slots[slotKey].item_name!] : null) }}
+                          </td>
+                        </template>
+                      </tr>
+                    </tbody>
+                    <tbody v-else>
+                      <tr v-for="(item, idx) in mainTrimPanel.customParams" :key="item.item_name || idx">
+                        <td class="trim-col-num">{{ item.item_number ?? '-' }}</td>
+                        <td
+                          class="trim-col-param"
+                          :title="`${item.item_name || ''}（点击追加/管理参数）`"
+                          @click="openCustomCoordPicker(currentTab?.id)"
+                        >
+                          <div class="trim-param-custom-inner">
+                            <span class="trim-param-name">{{ item.item_name }}</span>
+                            <button
+                              type="button"
+                              class="trim-row-remove-btn"
+                              title="移除该参数"
+                              @click.stop="removeCustomCoordParam(currentTab?.id, idx)"
+                            >×</button>
+                          </div>
+                        </td>
+                        <template v-if="mainTrimPanel.loading">
+                          <td :colspan="Math.max(1, mainTrimPanel.runs.length)" class="trim-col-val">...</td>
+                        </template>
+                        <template v-else-if="mainTrimPanel.runs.length === 0">
+                          <td class="trim-col-val">-</td>
+                        </template>
+                        <template v-else>
+                          <td v-for="r in mainTrimPanel.runs" :key="r.run_index" class="trim-col-val">
+                            {{ formatTrimCellVal(item.item_name ? r.values[item.item_name] : null) }}
+                          </td>
+                        </template>
+                      </tr>
+                      <tr class="trim-append-row" @click="openCustomCoordPicker(currentTab?.id)">
+                        <td :colspan="2 + Math.max(1, mainTrimPanel.runs.length)" class="trim-append-cell">
+                          + 从参数表追加参数...
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
             <div class="map-title-box" style="text-align:center;margin-bottom:8px">
               <div style="font-size:13px;font-weight:bold;color:#333">{{ currentTab.item_number }}.{{ currentTab.data.param_name }}</div>
             </div>
@@ -389,6 +507,7 @@
                 style="width:820px;height:600px;display:block"
               ></canvas>
               <div ref="waferTooltipEl" class="wafer-tooltip" style="display:none"></div>
+              <div ref="waferCoordTooltipEl" class="wafer-tooltip" style="display:none"></div>
               <div ref="leftLinkedTooltipEl" class="wafer-tooltip wafer-linked-tooltip" style="display:none"></div>
             </div>
           </div>
@@ -406,11 +525,11 @@
             <div class="vs-opts-bar">
               <div class="nav-group">
                 <button @click="vsPrevParam">◀ PREV</button>
-                <select v-model="vsParamName" @change="onVsParamChange">
-                  <option v-for="item in paramList" :key="item.item_name" :value="item.item_name">
-                    {{ item.item_number }}:{{ item.item_name }}
-                  </option>
-                </select>
+                <SearchableParamSelect
+                  v-model="vsParamName"
+                  :options="vsParamSelectOptions"
+                  @change="onVsParamChange"
+                />
                 <button @click="vsNextParam">NEXT ▶</button>
               </div>
               <div class="option-item">
@@ -543,7 +662,115 @@
               </div>
             </div>
             <!-- VS Wafer Map -->
-            <div v-if="currentTab.options.show_map && vsTab.data && lotInfo?.data_type === 'CP'" class="chart-container" style="flex-direction:column;align-items:center">
+            <div v-if="currentTab.options.show_map && vsTab.data && lotInfo?.data_type === 'CP'" class="chart-container wafer-map-container" style="flex-direction:column;align-items:center">
+              <div class="wafer-coord-panel" @click.stop>
+                <div class="wafer-coord-box">
+                  <label>X=</label>
+                  <input v-model="vsMapCoordX" type="number" step="1" class="wafer-coord-input" @keyup.enter="locateWaferDie(VS_TAB_ID)" />
+                  <label>Y=</label>
+                  <input v-model="vsMapCoordY" type="number" step="1" class="wafer-coord-input" @keyup.enter="locateWaferDie(VS_TAB_ID)" />
+                  <button type="button" class="wafer-coord-btn" @click="locateWaferDie(VS_TAB_ID)">确认</button>
+                </div>
+                <div v-if="vsMapCoordError" class="wafer-coord-error">{{ vsMapCoordError }}</div>
+                <div v-if="vsTrimPanel.visible" class="wafer-trim-table-box">
+                  <div class="wafer-trim-header">
+                    <span>{{ vsTrimPanel.mode === 'trim' ? 'Trim' : '原始数据' }} ({{ vsTrimPanel.x }}, {{ vsTrimPanel.y }})<template v-if="vsTrimPanel.runs.length > 1"> · {{ vsTrimPanel.runs.length }}次</template></span>
+                    <div class="wafer-trim-actions">
+                      <button
+                        v-if="vsTrimPanel.mode === 'trim'"
+                        type="button"
+                        class="wafer-trim-pick-btn"
+                        @click="openTrimPicker(VS_TAB_ID, 'pre')"
+                      >选参</button>
+                      <button
+                        v-else
+                        type="button"
+                        class="wafer-trim-pick-btn"
+                        @click="openCustomCoordPicker(VS_TAB_ID)"
+                      >+ 追加参数</button>
+                      <button type="button" class="wafer-trim-close-btn" @click="vsTrimPanel.visible = false">×</button>
+                    </div>
+                  </div>
+                  <div class="wafer-trim-table-wrap">
+                    <table class="wafer-trim-table">
+                      <thead>
+                        <tr>
+                          <th>编号</th>
+                          <th>参数</th>
+                          <template v-if="vsTrimPanel.runs.length <= 1">
+                            <th>值</th>
+                          </template>
+                          <template v-else>
+                            <th v-for="r in vsTrimPanel.runs" :key="r.run_index" :title="r.site != null ? `Site ${r.site}` : ''">
+                              第{{ r.run_index }}次
+                            </th>
+                          </template>
+                        </tr>
+                      </thead>
+                      <tbody v-if="vsTrimPanel.mode === 'trim'">
+                        <tr v-for="slotKey in TRIM_SLOT_KEYS" :key="slotKey">
+                          <td class="trim-col-num">{{ vsTrimPanel.slots[slotKey].item_number ?? '-' }}</td>
+                          <td
+                            class="trim-col-param"
+                            :title="vsTrimPanel.slots[slotKey].item_name ? `${vsTrimPanel.slots[slotKey].item_name}（点击选择/更换参数）` : '点击从参数表选择参数'"
+                            @click="openTrimPicker(VS_TAB_ID, slotKey)"
+                          >
+                            <span v-if="vsTrimPanel.slots[slotKey].item_name" class="trim-param-name">{{ vsTrimPanel.slots[slotKey].item_name }}</span>
+                            <span v-else class="trim-param-empty">选择...</span>
+                          </td>
+                          <template v-if="vsTrimPanel.loading">
+                            <td :colspan="Math.max(1, vsTrimPanel.runs.length)" class="trim-col-val">...</td>
+                          </template>
+                          <template v-else-if="vsTrimPanel.runs.length === 0">
+                            <td class="trim-col-val">-</td>
+                          </template>
+                          <template v-else>
+                            <td v-for="r in vsTrimPanel.runs" :key="r.run_index" class="trim-col-val">
+                              {{ formatTrimCellVal(vsTrimPanel.slots[slotKey].item_name ? r.values[vsTrimPanel.slots[slotKey].item_name!] : null) }}
+                            </td>
+                          </template>
+                        </tr>
+                      </tbody>
+                      <tbody v-else>
+                        <tr v-for="(item, idx) in vsTrimPanel.customParams" :key="item.item_name || idx">
+                          <td class="trim-col-num">{{ item.item_number ?? '-' }}</td>
+                          <td
+                            class="trim-col-param"
+                            :title="`${item.item_name || ''}（点击追加/管理参数）`"
+                            @click="openCustomCoordPicker(VS_TAB_ID)"
+                          >
+                            <div class="trim-param-custom-inner">
+                              <span class="trim-param-name">{{ item.item_name }}</span>
+                              <button
+                                type="button"
+                                class="trim-row-remove-btn"
+                                title="移除该参数"
+                                @click.stop="removeCustomCoordParam(VS_TAB_ID, idx)"
+                              >×</button>
+                            </div>
+                          </td>
+                          <template v-if="vsTrimPanel.loading">
+                            <td :colspan="Math.max(1, vsTrimPanel.runs.length)" class="trim-col-val">...</td>
+                          </template>
+                          <template v-else-if="vsTrimPanel.runs.length === 0">
+                            <td class="trim-col-val">-</td>
+                          </template>
+                          <template v-else>
+                            <td v-for="r in vsTrimPanel.runs" :key="r.run_index" class="trim-col-val">
+                              {{ formatTrimCellVal(item.item_name ? r.values[item.item_name] : null) }}
+                            </td>
+                          </template>
+                        </tr>
+                        <tr class="trim-append-row" @click="openCustomCoordPicker(VS_TAB_ID)">
+                          <td :colspan="2 + Math.max(1, vsTrimPanel.runs.length)" class="trim-append-cell">
+                            + 从参数表追加参数...
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
               <div class="map-title-box" style="text-align:center;margin-bottom:8px">
                 <div style="font-size:13px;font-weight:bold;color:#333">{{ vsTab.item_number }}.{{ vsTab.data.param_name }}</div>
               </div>
@@ -554,11 +781,138 @@
                   style="width:820px;height:600px;display:block"
                 ></canvas>
                 <div ref="vsWaferTooltipEl" class="wafer-tooltip" style="display:none"></div>
+                <div ref="vsWaferCoordTooltipEl" class="wafer-tooltip" style="display:none"></div>
                 <div ref="vsLinkedTooltipEl" class="wafer-tooltip wafer-linked-tooltip" style="display:none"></div>
               </div>
             </div>
           </div>
         </template>
+      </div>
+    </div>
+
+    <!-- Trim / 坐标原始数据参数选择弹窗 -->
+    <div v-if="trimPickerOpen" class="trim-picker-overlay" @click.stop="trimPickerOpen = false">
+      <div class="trim-picker-modal" @click.stop>
+        <div class="trim-picker-header">
+          <span v-if="trimPickerMode === 'trim'">选择 Trim 关联参数（pre / pre_code / post / post_code）</span>
+          <span v-else>追加 / 管理坐标原始数据参数（已选 {{ trimPickerCustomDraft.length }} 个）</span>
+          <button type="button" class="trim-picker-close" @click="trimPickerOpen = false">×</button>
+        </div>
+
+        <div v-if="trimPickerMode === 'trim'" class="trim-picker-slots">
+          <div
+            v-for="slotKey in TRIM_SLOT_KEYS"
+            :key="slotKey"
+            class="trim-picker-slot-card"
+            :class="{ active: trimPickerActiveSlot === slotKey }"
+            @click="trimPickerActiveSlot = slotKey"
+          >
+            <div class="trim-picker-slot-top">
+              <span class="trim-slot-tag">{{ slotKey }}</span>
+              <button
+                v-if="trimPickerDraft[slotKey].item_name"
+                type="button"
+                class="trim-picker-clear"
+                @click.stop="clearTrimPickerSlot(slotKey)"
+              >清空</button>
+            </div>
+            <div class="trim-picker-slot-val" :title="trimPickerDraft[slotKey].item_name || '未选择'">
+              <template v-if="trimPickerDraft[slotKey].item_name">
+                <b>{{ trimPickerDraft[slotKey].item_number ?? '-' }}</b>: {{ trimPickerDraft[slotKey].item_name }}
+              </template>
+              <span v-else class="trim-param-empty">点击下方参数列表选择</span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="trim-picker-custom-bar">
+          <div v-if="trimPickerCustomDraft.length === 0" class="trim-param-empty">
+            尚未选择参数，请点击下方参数列表追加
+          </div>
+          <div v-else class="trim-picker-custom-chips">
+            <span
+              v-for="(chip, idx) in trimPickerCustomDraft"
+              :key="chip.item_name || idx"
+              class="trim-picker-chip"
+            >
+              <b>{{ chip.item_number ?? '-' }}</b>: {{ chip.item_name }}
+              <button
+                type="button"
+                class="trim-picker-chip-rm"
+                title="移除"
+                @click.stop="removeCustomPickerDraftAt(idx)"
+              >×</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="trim-picker-toolbar">
+          <input
+            v-model="trimPickerSearch"
+            type="text"
+            class="trim-picker-search"
+            placeholder="搜索编号或参数名（输入关键词自动搜索全部参数）..."
+          />
+          <div class="trim-picker-scope">
+            <button
+              type="button"
+              :class="{ active: trimPickerScope === 'nearby' }"
+              @click="trimPickerScope = 'nearby'"
+            >前后10个参数</button>
+            <button
+              type="button"
+              :class="{ active: trimPickerScope === 'all' }"
+              @click="trimPickerScope = 'all'"
+            >全部参数 ({{ paramList.length }})</button>
+          </div>
+        </div>
+
+        <div class="trim-picker-list-wrap">
+          <table class="trim-picker-table">
+            <thead>
+              <tr>
+                <th style="width:60px">编号</th>
+                <th>参数名</th>
+                <th style="width:65px">Unit</th>
+                <th style="width:85px">LL</th>
+                <th style="width:85px">UL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in filteredTrimPickerItems"
+                :key="item.item_name"
+                :class="trimPickerMode === 'trim'
+                  ? {
+                      selected: trimPickerDraft[trimPickerActiveSlot].item_name === item.item_name,
+                      bound: isBoundInTrimDraft(item.item_name) && trimPickerDraft[trimPickerActiveSlot].item_name !== item.item_name
+                    }
+                  : {
+                      selected: isInCustomPickerDraft(item.item_name)
+                    }"
+                @click="trimPickerMode === 'trim' ? assignTrimPickerItem(item) : toggleCustomPickerItem(item)"
+              >
+                <td>{{ item.item_number }}</td>
+                <td class="trim-picker-name-cell">{{ item.item_name }}</td>
+                <td>{{ item.unit || '-' }}</td>
+                <td>{{ item.lower_limit != null ? Number(item.lower_limit).toFixed(4) : '-' }}</td>
+                <td>{{ item.upper_limit != null ? Number(item.upper_limit).toFixed(4) : '-' }}</td>
+              </tr>
+              <tr v-if="filteredTrimPickerItems.length === 0">
+                <td colspan="5" style="text-align:center;color:#999;padding:16px">无匹配参数</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="trim-picker-footer">
+          <button type="button" class="trim-picker-btn-secondary" @click="resetTrimPickerToDefault">
+            {{ trimPickerMode === 'trim' ? '恢复自动匹配' : '恢复默认（仅本参数）' }}
+          </button>
+          <div class="trim-picker-footer-right">
+            <button type="button" class="trim-picker-btn-secondary" @click="trimPickerOpen = false">取消</button>
+            <button type="button" class="trim-picker-btn-primary" @click="confirmTrimPicker">确定</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -571,6 +925,7 @@ import * as echarts from 'echarts'
 import api from '@/api'
 import { fmtDateTz } from '@/utils/dateUtils'
 import TrimOptimizerPanel from '@/components/TrimOptimizerPanel.vue'
+import SearchableParamSelect from '@/components/SearchableParamSelect.vue'
 
 const route = useRoute()
 const lotId = ref(Number(route.params.id))
@@ -596,20 +951,100 @@ const vsHiddenSites = ref<Set<number>>(new Set())
 
 // Tooltip DOM refs
 const waferTooltipEl = ref<HTMLDivElement | null>(null)
+const waferCoordTooltipEl = ref<HTMLDivElement | null>(null)
 const leftLinkedTooltipEl = ref<HTMLDivElement | null>(null)
 const vsWaferTooltipEl = ref<HTMLDivElement | null>(null)
+const vsWaferCoordTooltipEl = ref<HTMLDivElement | null>(null)
 const vsLinkedTooltipEl = ref<HTMLDivElement | null>(null)
+
+// Wafer map coordinate lookup inputs & not-found notices
+const mapCoordX = ref<string>('')
+const mapCoordY = ref<string>('')
+const vsMapCoordX = ref<string>('')
+const vsMapCoordY = ref<string>('')
+const mapCoordError = ref<string>('')
+const vsMapCoordError = ref<string>('')
+
+// Wafer map coordinate Trim 4-parameter panel state
+type TrimSlotKey = 'pre' | 'pre_code' | 'post' | 'post_code'
+const TRIM_SLOT_KEYS: TrimSlotKey[] = ['pre', 'pre_code', 'post', 'post_code']
+
+interface TrimSlotBinding {
+  item_number: number | string | null
+  item_name: string | null
+}
+type TrimQuadSlots = Record<TrimSlotKey, TrimSlotBinding>
+
+interface CoordTrimRun {
+  run_index: number
+  site: number | null
+  soft_bin: number | null
+  values: Record<string, number | null>
+}
+
+interface CoordTrimPanelState {
+  visible: boolean
+  loading: boolean
+  mode: 'trim' | 'custom'
+  x: number | null
+  y: number | null
+  paramName: string
+  slots: TrimQuadSlots
+  customParams: TrimSlotBinding[]
+  runs: CoordTrimRun[]
+}
+
+function createEmptyTrimSlots(): TrimQuadSlots {
+  return {
+    pre: { item_number: null, item_name: null },
+    pre_code: { item_number: null, item_name: null },
+    post: { item_number: null, item_name: null },
+    post_code: { item_number: null, item_name: null },
+  }
+}
+
+function createEmptyTrimPanel(): CoordTrimPanelState {
+  return {
+    visible: false,
+    loading: false,
+    mode: 'trim',
+    x: null,
+    y: null,
+    paramName: '',
+    slots: createEmptyTrimSlots(),
+    customParams: [],
+    runs: [],
+  }
+}
+
+const mainTrimPanel = ref<CoordTrimPanelState>(createEmptyTrimPanel())
+const vsTrimPanel = ref<CoordTrimPanelState>(createEmptyTrimPanel())
+const trimQuadOverrides = ref<Record<string, TrimQuadSlots>>({})
+const customCoordOverrides = ref<Record<string, TrimSlotBinding[]>>({})
+
+// Trim / custom coordinate parameter picker modal state
+const trimPickerOpen = ref(false)
+const trimPickerMode = ref<'trim' | 'custom'>('trim')
+const trimPickerTabId = ref<string>('')
+const trimPickerActiveSlot = ref<TrimSlotKey>('pre')
+const trimPickerDraft = ref<TrimQuadSlots>(createEmptyTrimSlots())
+const trimPickerCustomDraft = ref<TrimSlotBinding[]>([])
+const trimPickerSearch = ref('')
+const trimPickerScope = ref<'nearby' | 'all'>('nearby')
 
 // 隐藏的Site集合（响应式，用于图例点击切换，仅重绘wafer canvas）
 const hiddenSites = ref<Set<number>>(new Set())
 
-// Wafer map state per tab (for hit-testing on hover)
+// Wafer map state per tab (for hit-testing on hover and coordinate spotlight)
 const waferMapState: Record<string, {
   dies: { px: number; py: number; width: number; height: number; dieX: number; dieY: number; val: number; site: number, lvl: number }[]
   canvasEl: HTMLCanvasElement | null
   legendBlocks?: { lvl: number, x: number, y: number, w: number, h: number }[]
   activeLevel?: number | null
+  locatedCoord?: { x: number; y: number } | null
+  lastParamName?: string
 }> = {}
+const lastWaferCanvasOwner = new WeakMap<HTMLCanvasElement, string>()
 
 interface Tab {
   id: string
@@ -1001,11 +1436,22 @@ function trimDeltaUnitInfo(tab: Tab | null | undefined): { unit: string; factor:
   }
   const origUnit = tab.data.unit || ''
   const steps = tab.data.trim_data.steps
+  const isActual = (tab.options?.trim_step_type || 'scan') === 'actual'
+  const step0 = steps.find((s: any) => s.step_index === 0) || steps[0]
+  const scanBaseMean = !isActual ? getTrimStepAllMean(tab, step0) : null
 
   let maxAbsDelta = 0
   for (const st of steps) {
     if (st.step_index === 0) continue
-    const delta = st.all_mean ?? st.delta_mean ?? (st.post_mean != null && st.pre_mean != null ? st.post_mean - st.pre_mean : null)
+    let delta: number | null = null
+    if (isActual) {
+      delta = st.all_mean ?? st.delta_mean ?? (st.post_mean != null && st.pre_mean != null ? st.post_mean - st.pre_mean : null)
+    } else if (scanBaseMean != null && !isNaN(scanBaseMean)) {
+      const curMean = getTrimStepAllMean(tab, st)
+      if (curMean != null && !isNaN(curMean)) {
+        delta = curMean - scanBaseMean
+      }
+    }
     if (delta !== null && delta !== undefined && !isNaN(delta)) {
       const d = Math.abs(delta)
       if (d > maxAbsDelta) maxAbsDelta = d
@@ -1073,6 +1519,65 @@ function getTrimStepAllMeanDisplay(tab: Tab | null | undefined, step: any): stri
   if (rawVal == null || isNaN(rawVal)) return '-'
   const { factor } = trimDeltaUnitInfo(tab)
   return (rawVal * factor).toFixed(4)
+}
+
+function getTrimStepPercentDisplay(tab: Tab | null | undefined, step: any): string {
+  if (!tab?.data?.trim_data?.steps || !step) return '-'
+  if (step.step_index === 0) return '0.00%'
+  const sites = displayedTrimSites(tab)
+  let rawPre: number | null = null
+  let rawDelta: number | null = null
+  if (sites.length === 1) {
+    const s = sites[0]
+    rawPre = step.stats_by_site?.[s]?.pre_mean ?? step.stats_by_site?.[s]?.mean ?? null
+    rawDelta = step.stats_by_site?.[s]?.all_mean ?? step.stats_by_site?.[s]?.delta_mean ?? (
+      step.stats_by_site?.[s]?.post_mean != null && step.stats_by_site?.[s]?.pre_mean != null
+        ? step.stats_by_site[s].post_mean - step.stats_by_site[s].pre_mean
+        : null
+    )
+  } else {
+    rawPre = step.pre_mean ?? step.stats_all?.pre_mean ?? null
+    rawDelta = step.all_mean ?? step.delta_mean ?? (
+      step.post_mean != null && step.pre_mean != null ? step.post_mean - step.pre_mean : null
+    )
+  }
+  if (rawDelta == null || isNaN(rawDelta) || rawPre == null || isNaN(rawPre) || rawPre === 0) return '-'
+  const pct = (rawDelta / rawPre) * 100
+  const cleanPct = Math.abs(pct) < 0.005 ? 0 : pct
+  return `${cleanPct.toFixed(2)}%`
+}
+
+function getTrimScanStepDeltaRaw(tab: Tab | null | undefined, step: any): number | null {
+  const steps = tab?.data?.trim_data?.steps
+  if (!steps || steps.length === 0 || !step) return null
+  if (step.step_index === 0) return 0
+  const step0 = steps.find((s: any) => s.step_index === 0) || steps[0]
+  const baseMean = getTrimStepAllMean(tab, step0)
+  const curMean = getTrimStepAllMean(tab, step)
+  if (curMean == null || isNaN(curMean) || baseMean == null || isNaN(baseMean)) return null
+  return curMean - baseMean
+}
+
+function getTrimScanStepDeltaDisplay(tab: Tab | null | undefined, step: any): string {
+  if (!step) return '-'
+  if (step.step_index === 0) return '0'
+  const rawDelta = getTrimScanStepDeltaRaw(tab, step)
+  if (rawDelta == null || isNaN(rawDelta)) return '-'
+  const { factor } = trimDeltaUnitInfo(tab)
+  return (rawDelta * factor).toFixed(4)
+}
+
+function getTrimScanStepPercentDisplay(tab: Tab | null | undefined, step: any): string {
+  const steps = tab?.data?.trim_data?.steps
+  if (!steps || steps.length === 0 || !step) return '-'
+  if (step.step_index === 0) return '0.00%'
+  const step0 = steps.find((s: any) => s.step_index === 0) || steps[0]
+  const baseMean = getTrimStepAllMean(tab, step0)
+  const rawDelta = getTrimScanStepDeltaRaw(tab, step)
+  if (rawDelta == null || isNaN(rawDelta) || baseMean == null || isNaN(baseMean) || baseMean === 0) return '-'
+  const pct = (rawDelta / baseMean) * 100
+  const cleanPct = Math.abs(pct) < 0.005 ? 0 : pct
+  return `${cleanPct.toFixed(2)}%`
 }
 
 // Compute tested/trimmed Die quantity for the step
@@ -1160,6 +1665,26 @@ async function toggleTrimStepMode() {
   }
   await loadTabData(currentTab.value.id)
 }
+
+const mainParamSelectOptions = computed(() => {
+  if (currentTab.value?.options.trim_step_mode) {
+    return trimGroupList.value.map(g => ({
+      value: g.base_param,
+      label: `${g.item_number}:${g.base_param}`,
+    }))
+  }
+  return paramList.value.map(item => ({
+    value: item.item_name,
+    label: `${item.item_number}:${item.item_name}`,
+  }))
+})
+
+const vsParamSelectOptions = computed(() =>
+  paramList.value.map(item => ({
+    value: item.item_name,
+    label: `${item.item_number}:${item.item_name}`,
+  }))
+)
 
 function onParamSelectChange() {
   if (currentTab.value?.options?.trim_step_mode) {
@@ -1457,6 +1982,76 @@ function displayedSites(tab: Tab | null | undefined) {
   return chartSites(tab)
 }
 
+// ── 统计表表头排序（仅影响表格行顺序，不影响下方图表） ──
+type StatsSortDir = 'asc' | 'desc'
+const statsSortStates = ref<Record<string, { key: string; dir: StatsSortDir }>>({})
+
+// 点击循环：正序 → 倒序 → 恢复默认
+function toggleStatsSort(tabId: string | undefined, key: string) {
+  if (!tabId) return
+  const cur = statsSortStates.value[tabId]
+  const curDir = cur && cur.key === key ? cur.dir : null
+  if (curDir === null) {
+    statsSortStates.value[tabId] = { key, dir: 'asc' }
+  } else if (curDir === 'asc') {
+    statsSortStates.value[tabId] = { key, dir: 'desc' }
+  } else {
+    delete statsSortStates.value[tabId]
+  }
+}
+
+// 表头排序指示符（▲ / ▼）
+function sortIndicator(tabId: string | undefined, key: string) {
+  if (!tabId) return ''
+  const cur = statsSortStates.value[tabId]
+  if (cur && cur.key === key) return cur.dir === 'asc' ? ' ▲' : ' ▼'
+  return ''
+}
+
+// 按列 key 提取排序值
+function siteSortValue(s: any, key: string): any {
+  const st = s?.stats ?? {}
+  switch (key) {
+    case 'site': return s.site
+    case 'passes': return st.exec_qty != null && st.fail_count != null ? st.exec_qty - st.fail_count : null
+    case 'failures': return st.fail_count ?? null
+    case 'exec_qty': return st.exec_qty ?? null
+    case 'yield': return st.yield_rate ?? null
+    case 'limit_l': return currentTab.value?.data?.lower_limit ?? null
+    case 'limit_h': return currentTab.value?.data?.upper_limit ?? null
+    case 'min': return st.min_val ?? null
+    case 'max': return st.max_val ?? null
+    case 'delta': return st.max_val != null && st.min_val != null ? st.max_val - st.min_val : null
+    case 'mean': return st.mean ?? null
+    case 'stdev': return st.stdev ?? null
+    case 'cpk': return st.cpk ?? null
+    case 'mp_tester': return lotInfo.value?.mp_tester || ''
+    case 'probecard': return lotInfo.value?.probecard || ''
+    default: return null
+  }
+}
+
+// 表格专用：对 displayedSites 的副本排序（空值固定排最后）
+function sortedSites(tab: Tab | null | undefined) {
+  const list = [...displayedSites(tab)]
+  const st = tab ? statsSortStates.value[tab.id] : null
+  if (!st) return list
+  const val = (row: any) => siteSortValue(row, st.key)
+  list.sort((a, b) => {
+    const va = val(a)
+    const vb = val(b)
+    const aEmpty = va == null || va === ''
+    const bEmpty = vb == null || vb === ''
+    if (aEmpty && bEmpty) return 0
+    if (aEmpty) return 1
+    if (bEmpty) return -1
+    if (va < vb) return st.dir === 'asc' ? -1 : 1
+    if (va > vb) return st.dir === 'asc' ? 1 : -1
+    return 0
+  })
+  return list
+}
+
 // 图例标签：site0(ALL聚合) → 用 lotid_waferid；其它 → SiteN
 function lotWaferLabel() {
   const li = lotInfo.value
@@ -1581,7 +2176,11 @@ function chartSites(tab: Tab | null | undefined) {
   if (!tab?.data) return []
   if (tab.options?.trim_step_mode && tab.data.trim_data) {
     const rawSites = tab.data.trim_data.sites || []
-    const v = tab.options?.site_view ?? 'all'
+    const isActual = tab.options?.trim_step_type === 'actual'
+    const v = tab.options?.site_view ?? (isActual ? 'all_only' : 'all')
+    if (v === 'all_only') {
+      return []
+    }
     if (v === 'site') {
       const active = tab.options?.active_sites ?? []
       return rawSites.filter((s: number) => active.includes(s)).map((s: number) => ({ site: s }))
@@ -1633,6 +2232,7 @@ async function toggleVsMode() {
         waferMapState[VS_TAB_ID].canvasEl!.onmousemove = null
         waferMapState[VS_TAB_ID].canvasEl!.onmouseleave = null
         waferMapState[VS_TAB_ID].canvasEl!.onclick = null
+        waferMapState[VS_TAB_ID].canvasEl!.ondblclick = null
       }
       delete waferMapState[VS_TAB_ID]
     }
@@ -1772,6 +2372,445 @@ function showLinkedDieTip(targetTabId: string, dieX: number, dieY: number) {
   }
 }
 
+function syncWaferCoordTooltip(tabId: string) {
+  const isVs = tabId === VS_TAB_ID
+  const tooltipEl = isVs ? vsWaferCoordTooltipEl.value : waferCoordTooltipEl.value
+  const state = waferMapState[tabId]
+  if (!tooltipEl) return
+
+  const coord = state?.locatedCoord
+  if (!state?.canvasEl || !coord) {
+    tooltipEl.style.display = 'none'
+    return
+  }
+
+  const die = state.dies.find(d => d.dieX === coord.x && d.dieY === coord.y)
+  if (die) {
+    const rect = state.canvasEl.getBoundingClientRect()
+    const scaleX = rect.width / state.canvasEl.width
+    const scaleY = rect.height / state.canvasEl.height
+    const centerX = (die.px + die.width / 2) * scaleX
+    const centerY = (die.py + die.height / 2) * scaleY
+    tooltipEl.innerHTML = `<div>X: ${die.dieX}, Y: ${die.dieY}</div><div>Val: ${die.val.toFixed(6)}</div><div>Site: ${die.site}</div>`
+    tooltipEl.style.display = 'block'
+    const tipW = tooltipEl.offsetWidth || 120
+    const tipH = tooltipEl.offsetHeight || 60
+    let tipX = centerX + 14
+    let tipY = centerY + 14
+    if (tipX + tipW > rect.width - 6) tipX = Math.max(6, centerX - tipW - 14)
+    if (tipY + tipH > rect.height - 6) tipY = Math.max(6, centerY - tipH - 14)
+    tooltipEl.style.left = tipX + 'px'
+    tooltipEl.style.top = tipY + 'px'
+  } else {
+    tooltipEl.style.display = 'none'
+  }
+}
+
+function hideWaferCoordTooltips() {
+  if (waferCoordTooltipEl.value) waferCoordTooltipEl.value.style.display = 'none'
+  if (vsWaferCoordTooltipEl.value) vsWaferCoordTooltipEl.value.style.display = 'none'
+  mapCoordError.value = ''
+  vsMapCoordError.value = ''
+  Object.entries(waferMapState).forEach(([tid, st]) => {
+    if (st?.locatedCoord) {
+      st.locatedCoord = null
+      if (st.canvasEl) renderWaferMap(tid, st.canvasEl)
+    }
+  })
+}
+
+const TRIM_SUFFIX_RE = /(?:_?(?:pre_code|precode|pre_bit|prebit|post_code|postcode|post_bit|postbit|trim_code|trimcode|target|pre\d*|post|sim|after|code|bit))$/i
+
+function cloneTrimSlots(slots: TrimQuadSlots): TrimQuadSlots {
+  return {
+    pre: { ...slots.pre },
+    pre_code: { ...slots.pre_code },
+    post: { ...slots.post },
+    post_code: { ...slots.post_code },
+  }
+}
+
+function hasAnyTrimSlot(slots: TrimQuadSlots): boolean {
+  return TRIM_SLOT_KEYS.some(k => Boolean(slots[k].item_name))
+}
+
+function getTrimPanelRef(tabId: string) {
+  return tabId === VS_TAB_ID ? vsTrimPanel : mainTrimPanel
+}
+
+function findParamBinding(name: string | null | undefined): TrimSlotBinding {
+  if (!name) return { item_number: null, item_name: null }
+  const found = paramList.value.find((p: any) => p.item_name === name)
+  return found ? { item_number: found.item_number, item_name: found.item_name } : { item_number: null, item_name: name }
+}
+
+function isTrimParamName(paramName: string): boolean {
+  if (!paramName) return false
+  if (trimQuadOverrides.value[paramName]) return true
+  const low = paramName.toLowerCase()
+  if (low.includes('trim')) return true
+  if (/(?:_pre\d*|_post|_sim|_after|_pre_code|_precode|_pre_bit|_prebit|_post_code|_postcode|_post_bit|_postbit|_trimcode)$/i.test(paramName)) {
+    return true
+  }
+  return trimGroupList.value.some(g =>
+    g.base_param === paramName ||
+    g.pre_param === paramName ||
+    g.pre_bit_param === paramName ||
+    g.post_param === paramName ||
+    g.post_bit_param === paramName ||
+    g.target_param === paramName ||
+    (g.scan_steps && g.scan_steps.some(s => s.item_name === paramName))
+  )
+}
+
+function extractTrimBasePrefix(paramName: string): string {
+  const base = paramName.trim()
+  const stripped = base.replace(TRIM_SUFFIX_RE, '').replace(/_+$/, '')
+  return stripped || base
+}
+
+function autoResolveTrimQuadSlots(paramName: string): TrimQuadSlots {
+  const slots = createEmptyTrimSlots()
+  const items = paramList.value
+  const curIdx = items.findIndex((p: any) => p.item_name === paramName)
+  const basePrefix = extractTrimBasePrefix(paramName)
+  const prefixLow = basePrefix.toLowerCase()
+
+  if (curIdx >= 0) {
+    const start = Math.max(0, curIdx - 10)
+    const end = Math.min(items.length, curIdx + 11)
+    const nearby = items.slice(start, end)
+
+    const candidates = nearby.filter((p: any) => {
+      const low = String(p.item_name || '').toLowerCase()
+      if (!low.startsWith(prefixLow)) return false
+      if (low.length === prefixLow.length) return true
+      const restLow = low.slice(prefixLow.length)
+      return restLow.startsWith('_') || /^(pre|post|sim|after|code|bit|trim)/i.test(restLow)
+    })
+
+    let fallbackCode: TrimSlotBinding | null = null
+    for (const cand of candidates) {
+      const rest = String(cand.item_name).slice(basePrefix.length).toLowerCase().replace(/^_+/, '')
+      const binding: TrimSlotBinding = { item_number: cand.item_number, item_name: cand.item_name }
+
+      if (['pre_code', 'precode', 'pre_bit', 'prebit'].includes(rest) || (rest.includes('pre') && (rest.includes('code') || rest.includes('bit')))) {
+        if (!slots.pre_code.item_name) slots.pre_code = binding
+      } else if (['post_code', 'postcode', 'post_bit', 'postbit', 'trim_code', 'trimcode'].includes(rest) || (rest.includes('post') && (rest.includes('code') || rest.includes('bit')))) {
+        if (!slots.post_code.item_name) slots.post_code = binding
+      } else if (['pre', 'pre1'].includes(rest) && !rest.includes('code') && !rest.includes('bit')) {
+        if (!slots.pre.item_name) slots.pre = binding
+      } else if (['post', 'sim', 'after'].includes(rest) && !rest.includes('code') && !rest.includes('bit')) {
+        if (!slots.post.item_name) slots.post = binding
+      } else if ((rest === 'code' || rest === 'bit' || rest.endsWith('_code') || rest.endsWith('_bit')) && !fallbackCode) {
+        fallbackCode = binding
+      }
+    }
+    if (!slots.post_code.item_name && fallbackCode) {
+      slots.post_code = fallbackCode
+    }
+  }
+
+  // Fallback fill from trimGroupList if any slot is still empty
+  const grp = trimGroupList.value.find(g =>
+    g.base_param === paramName ||
+    g.pre_param === paramName ||
+    g.pre_bit_param === paramName ||
+    g.post_param === paramName ||
+    g.post_bit_param === paramName ||
+    (g.scan_steps && g.scan_steps.some(s => s.item_name === paramName))
+  )
+  if (grp) {
+    if (!slots.pre.item_name && grp.pre_param) slots.pre = findParamBinding(grp.pre_param)
+    if (!slots.pre_code.item_name && grp.pre_bit_param) slots.pre_code = findParamBinding(grp.pre_bit_param)
+    if (!slots.post.item_name && grp.post_param) slots.post = findParamBinding(grp.post_param)
+    if (!slots.post_code.item_name && grp.post_bit_param) slots.post_code = findParamBinding(grp.post_bit_param)
+  }
+
+  return slots
+}
+
+function cloneCustomCoordParams(list: TrimSlotBinding[]): TrimSlotBinding[] {
+  return list.map(item => ({ ...item }))
+}
+
+function resolveCoordPanelConfig(paramName: string): { mode: 'trim' | 'custom'; slots: TrimQuadSlots; customParams: TrimSlotBinding[] } {
+  if (trimQuadOverrides.value[paramName]) {
+    return {
+      mode: 'trim',
+      slots: cloneTrimSlots(trimQuadOverrides.value[paramName]),
+      customParams: [],
+    }
+  }
+  if (isTrimParamName(paramName)) {
+    const autoSlots = autoResolveTrimQuadSlots(paramName)
+    if (hasAnyTrimSlot(autoSlots)) {
+      return {
+        mode: 'trim',
+        slots: autoSlots,
+        customParams: [],
+      }
+    }
+  }
+  const customList = customCoordOverrides.value[paramName]
+    ? cloneCustomCoordParams(customCoordOverrides.value[paramName])
+    : [findParamBinding(paramName)]
+  return {
+    mode: 'custom',
+    slots: createEmptyTrimSlots(),
+    customParams: customList,
+  }
+}
+
+function formatTrimCellVal(val: number | null | undefined): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return '-'
+  if (Math.abs(val - Math.round(val)) < 1e-9) return String(Math.round(val))
+  return val.toFixed(4)
+}
+
+async function fetchCoordPanelValues(
+  tabId: string,
+  dieX: number,
+  dieY: number,
+  paramName: string,
+  mode: 'trim' | 'custom',
+  slots: TrimQuadSlots,
+  customParams: TrimSlotBinding[],
+) {
+  const panelRef = getTrimPanelRef(tabId)
+  panelRef.value = {
+    visible: true,
+    loading: true,
+    mode,
+    x: dieX,
+    y: dieY,
+    paramName,
+    slots: cloneTrimSlots(slots),
+    customParams: cloneCustomCoordParams(customParams),
+    runs: [],
+  }
+
+  const names = mode === 'trim'
+    ? TRIM_SLOT_KEYS.map(k => slots[k].item_name).filter((n): n is string => Boolean(n))
+    : customParams.map(p => p.item_name).filter((n): n is string => Boolean(n))
+
+  if (names.length === 0) {
+    panelRef.value.loading = false
+    return
+  }
+
+  try {
+    const res: any = await api.get(`/analysis/lot/${lotId.value}/coord_params`, {
+      params: { x: dieX, y: dieY, param_names: names.join(',') },
+    })
+    // Ensure response still matches the latest coordinate request
+    if (panelRef.value.x === dieX && panelRef.value.y === dieY && panelRef.value.paramName === paramName) {
+      panelRef.value.runs = Array.isArray(res?.runs) ? res.runs : []
+      panelRef.value.loading = false
+    }
+  } catch (e) {
+    console.error('Failed to fetch coord trim params:', e)
+    panelRef.value.loading = false
+  }
+}
+
+const filteredTrimPickerItems = computed(() => {
+  const items = paramList.value
+  const q = trimPickerSearch.value.trim().toLowerCase()
+  if (q) {
+    return items.filter((p: any) =>
+      String(p.item_name || '').toLowerCase().includes(q) ||
+      String(p.item_number ?? '').toLowerCase().includes(q)
+    )
+  }
+  if (trimPickerScope.value === 'nearby') {
+    const panel = getTrimPanelRef(trimPickerTabId.value).value
+    const curIdx = items.findIndex((p: any) => p.item_name === panel.paramName)
+    if (curIdx >= 0) {
+      return items.slice(Math.max(0, curIdx - 10), Math.min(items.length, curIdx + 11))
+    }
+  }
+  return items
+})
+
+function openTrimPicker(tabId: string | undefined, slotKey: TrimSlotKey) {
+  if (!tabId) return
+  const panel = getTrimPanelRef(tabId).value
+  trimPickerMode.value = 'trim'
+  trimPickerTabId.value = tabId
+  trimPickerActiveSlot.value = slotKey
+  trimPickerDraft.value = cloneTrimSlots(panel.slots)
+  trimPickerSearch.value = ''
+  trimPickerScope.value = 'nearby'
+  trimPickerOpen.value = true
+}
+
+function openCustomCoordPicker(tabId: string | undefined) {
+  if (!tabId) return
+  const panel = getTrimPanelRef(tabId).value
+  trimPickerMode.value = 'custom'
+  trimPickerTabId.value = tabId
+  trimPickerCustomDraft.value = cloneCustomCoordParams(panel.customParams)
+  trimPickerSearch.value = ''
+  trimPickerScope.value = 'nearby'
+  trimPickerOpen.value = true
+}
+
+function clearTrimPickerSlot(slotKey: TrimSlotKey) {
+  trimPickerDraft.value[slotKey] = { item_number: null, item_name: null }
+}
+
+function assignTrimPickerItem(item: any) {
+  trimPickerDraft.value[trimPickerActiveSlot.value] = {
+    item_number: item.item_number,
+    item_name: item.item_name,
+  }
+}
+
+function isBoundInTrimDraft(itemName: string): boolean {
+  return TRIM_SLOT_KEYS.some(k => trimPickerDraft.value[k].item_name === itemName)
+}
+
+function isInCustomPickerDraft(itemName: string): boolean {
+  return trimPickerCustomDraft.value.some(p => p.item_name === itemName)
+}
+
+function toggleCustomPickerItem(item: any) {
+  const idx = trimPickerCustomDraft.value.findIndex(p => p.item_name === item.item_name)
+  if (idx >= 0) {
+    trimPickerCustomDraft.value.splice(idx, 1)
+  } else {
+    trimPickerCustomDraft.value.push({
+      item_number: item.item_number,
+      item_name: item.item_name,
+    })
+  }
+}
+
+function removeCustomPickerDraftAt(idx: number) {
+  trimPickerCustomDraft.value.splice(idx, 1)
+}
+
+function removeCustomCoordParam(tabId: string | undefined, idx: number) {
+  if (!tabId) return
+  const panel = getTrimPanelRef(tabId).value
+  const updated = cloneCustomCoordParams(panel.customParams)
+  updated.splice(idx, 1)
+  panel.customParams = updated
+  if (panel.paramName) {
+    customCoordOverrides.value[panel.paramName] = cloneCustomCoordParams(updated)
+  }
+  if (updated.length === 0) {
+    panel.runs = []
+  }
+}
+
+function resetTrimPickerToDefault() {
+  const panel = getTrimPanelRef(trimPickerTabId.value).value
+  if (!panel.paramName) return
+  if (trimPickerMode.value === 'trim') {
+    trimPickerDraft.value = autoResolveTrimQuadSlots(panel.paramName)
+  } else {
+    trimPickerCustomDraft.value = [findParamBinding(panel.paramName)]
+  }
+}
+
+async function confirmTrimPicker() {
+  const tabId = trimPickerTabId.value
+  const panel = getTrimPanelRef(tabId).value
+  trimPickerOpen.value = false
+  if (trimPickerMode.value === 'trim') {
+    const updated = cloneTrimSlots(trimPickerDraft.value)
+    if (panel.paramName) {
+      trimQuadOverrides.value[panel.paramName] = cloneTrimSlots(updated)
+    }
+    if (panel.x != null && panel.y != null && panel.paramName) {
+      await fetchCoordPanelValues(tabId, panel.x, panel.y, panel.paramName, 'trim', updated, [])
+    } else {
+      panel.slots = updated
+    }
+  } else {
+    const updated = cloneCustomCoordParams(trimPickerCustomDraft.value)
+    if (panel.paramName) {
+      customCoordOverrides.value[panel.paramName] = cloneCustomCoordParams(updated)
+    }
+    if (panel.x != null && panel.y != null && panel.paramName) {
+      await fetchCoordPanelValues(tabId, panel.x, panel.y, panel.paramName, 'custom', createEmptyTrimSlots(), updated)
+    } else {
+      panel.customParams = updated
+    }
+  }
+}
+
+async function locateWaferDie(tabId: string | undefined) {
+  if (!tabId) return
+  const isVs = tabId === VS_TAB_ID
+  const rawX = String(isVs ? vsMapCoordX.value : mapCoordX.value).trim()
+  const rawY = String(isVs ? vsMapCoordY.value : mapCoordY.value).trim()
+  const coordErrorRef = isVs ? vsMapCoordError : mapCoordError
+  const tooltipEl = isVs ? vsWaferCoordTooltipEl.value : waferCoordTooltipEl.value
+  const panelRef = getTrimPanelRef(tabId)
+  const state = waferMapState[tabId]
+  if (!tooltipEl) return
+
+  if (rawX === '' || rawY === '') {
+    coordErrorRef.value = ''
+    tooltipEl.style.display = 'none'
+    panelRef.value.visible = false
+    if (state?.locatedCoord) {
+      state.locatedCoord = null
+      if (state.canvasEl) renderWaferMap(tabId, state.canvasEl)
+    }
+    return
+  }
+  const dieX = Number(rawX)
+  const dieY = Number(rawY)
+  if (!Number.isFinite(dieX) || !Number.isFinite(dieY)) {
+    coordErrorRef.value = '无此坐标'
+    tooltipEl.style.display = 'none'
+    panelRef.value.visible = false
+    if (state?.locatedCoord) {
+      state.locatedCoord = null
+      if (state.canvasEl) renderWaferMap(tabId, state.canvasEl)
+    }
+    return
+  }
+
+  if (!state?.canvasEl) return
+
+  // If a legend color filter hides the target die, clear the level filter and re-check across all dies
+  if (state.activeLevel != null && !state.dies.some(d => d.dieX === dieX && d.dieY === dieY)) {
+    state.activeLevel = null
+    renderWaferMap(tabId, state.canvasEl)
+  }
+
+  const matchedDie = state.dies.find(d => d.dieX === dieX && d.dieY === dieY)
+  if (!matchedDie) {
+    coordErrorRef.value = `无此坐标 (${dieX}, ${dieY})`
+    tooltipEl.style.display = 'none'
+    panelRef.value.visible = false
+    if (state.locatedCoord) {
+      state.locatedCoord = null
+      renderWaferMap(tabId, state.canvasEl)
+    }
+    return
+  }
+
+  coordErrorRef.value = ''
+  state.locatedCoord = { x: dieX, y: dieY }
+  renderWaferMap(tabId, state.canvasEl)
+
+  // If related Trim params are found, show the original 4-slot Trim panel; otherwise default to current param and allow appending
+  const tab = getTabById(tabId)
+  const paramName = tab?.data?.param_name || tab?.param_name || ''
+  if (paramName) {
+    const cfg = resolveCoordPanelConfig(paramName)
+    await fetchCoordPanelValues(tabId, dieX, dieY, paramName, cfg.mode, cfg.slots, cfg.customParams)
+  } else {
+    panelRef.value.visible = false
+  }
+}
+
 // 图表实例存储
 const chartInstances: Record<string, any> = {}
 
@@ -1781,19 +2820,26 @@ function setChartRef(tabId: string | undefined, type: string, el: any) {
 
   if (el) {
     if (type === 'wafer') {
+      // Skip redundant re-bind & redraw when Vue re-renders the same tab & canvas (e.g. panel state updates)
+      if (lastWaferCanvasOwner.get(el) === tabId && waferMapState[tabId]?.canvasEl === el) {
+        return
+      }
       if (waferMapState[tabId]?.canvasEl) {
         waferMapState[tabId].canvasEl!.onmousemove = null
         waferMapState[tabId].canvasEl!.onmouseleave = null
         waferMapState[tabId].canvasEl!.onclick = null
+        waferMapState[tabId].canvasEl!.ondblclick = null
       }
       chartInstances[key] = el
+      lastWaferCanvasOwner.set(el, tabId)
       if (!waferMapState[tabId]) {
-        waferMapState[tabId] = { dies: [], canvasEl: el, legendBlocks: [], activeLevel: null }
+        waferMapState[tabId] = { dies: [], canvasEl: el, legendBlocks: [], activeLevel: null, locatedCoord: null }
       } else {
         waferMapState[tabId].canvasEl = el
       }
       el.onmousemove = (evt: MouseEvent) => onWaferMouseMove(tabId, evt)
       el.onclick = (evt: MouseEvent) => onWaferClick(tabId, evt)
+      el.ondblclick = (evt: MouseEvent) => onWaferDblClick(tabId, evt)
       el.onmouseleave = () => {
         const tipEl = tabId === VS_TAB_ID ? vsWaferTooltipEl.value : waferTooltipEl.value
         if (tipEl) tipEl.style.display = 'none'
@@ -1819,6 +2865,7 @@ function setChartRef(tabId: string | undefined, type: string, el: any) {
         waferMapState[tabId].canvasEl!.onmousemove = null
         waferMapState[tabId].canvasEl!.onmouseleave = null
         waferMapState[tabId].canvasEl!.onclick = null
+        waferMapState[tabId].canvasEl!.ondblclick = null
       }
       delete waferMapState[tabId]
     } else if (chartInstances[key]?.dispose) {
@@ -1826,6 +2873,46 @@ function setChartRef(tabId: string | undefined, type: string, el: any) {
       delete chartInstances[key]
     }
   }
+}
+
+function onWaferDblClick(tabId: string, evt: MouseEvent) {
+  const state = waferMapState[tabId]
+  if (!state?.canvasEl) return
+  const rect = state.canvasEl.getBoundingClientRect()
+  const scaleX = state.canvasEl.width / rect.width
+  const scaleY = state.canvasEl.height / rect.height
+  const mx = (evt.clientX - rect.left) * scaleX
+  const my = (evt.clientY - rect.top) * scaleY
+
+  // Ignore double-clicks on legend color blocks
+  if (state.legendBlocks?.some(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h)) {
+    return
+  }
+
+  let clickedDie: typeof state.dies[0] | null = null
+  for (const d of state.dies) {
+    if (mx >= d.px && mx <= d.px + d.width && my >= d.py && my <= d.py + d.height) {
+      clickedDie = d
+      break
+    }
+  }
+  if (!clickedDie) return
+
+  evt.stopPropagation()
+  const isVs = tabId === VS_TAB_ID
+  if (isVs) {
+    vsMapCoordX.value = String(clickedDie.dieX)
+    vsMapCoordY.value = String(clickedDie.dieY)
+  } else {
+    mapCoordX.value = String(clickedDie.dieX)
+    mapCoordY.value = String(clickedDie.dieY)
+  }
+
+  // Hide hover tooltip so it does not overlap the pinned coordinate info tooltip
+  const hoverTip = isVs ? vsWaferTooltipEl.value : waferTooltipEl.value
+  if (hoverTip) hoverTip.style.display = 'none'
+
+  locateWaferDie(tabId)
 }
 
 function onWaferClick(tabId: string, evt: MouseEvent) {
@@ -1890,6 +2977,11 @@ function onWaferMouseMove(tabId: string, evt: MouseEvent) {
   }
 
   if (found) {
+    // Avoid duplicating tooltip when hovering over the currently spotlighted die
+    if (state.locatedCoord && found.dieX === state.locatedCoord.x && found.dieY === state.locatedCoord.y) {
+      tooltipEl.style.display = 'none'
+      return
+    }
     tooltipEl.innerHTML = `<div>X: ${found.dieX}, Y: ${found.dieY}</div><div>Val: ${found.val.toFixed(6)}</div><div>Site: ${found.site}</div>`
     tooltipEl.style.display = 'block'
     tooltipEl.style.left = (evt.offsetX + 14) + 'px'
@@ -2064,6 +3156,7 @@ function closeTab(tabId: string) {
       waferMapState[tabId].canvasEl!.onmousemove = null
       waferMapState[tabId].canvasEl!.onmouseleave = null
       waferMapState[tabId].canvasEl!.onclick = null
+      waferMapState[tabId].canvasEl!.ondblclick = null
     }
     delete waferMapState[tabId]
   }
@@ -2368,7 +3461,7 @@ function renderHistogram(tabId: string) {
       title: {
         text: `${tab.item_number}.${param_name}`,
         subtext: allSiteStats
-          ? `Min=${allSiteStats.min_val?.toFixed(4)} Max=${allSiteStats.max_val?.toFixed(4)} Mean=${allSiteStats.mean?.toFixed(4)} Stdev=${allSiteStats.stdev?.toFixed(4)} CPK=${allSiteStats.cpk?.toFixed(4)}`
+          ? `Min=${allSiteStats.min_val != null ? allSiteStats.min_val.toFixed(4) : '-'} Max=${allSiteStats.max_val != null ? allSiteStats.max_val.toFixed(4) : '-'} Mean=${allSiteStats.mean != null ? allSiteStats.mean.toFixed(4) : '-'} Stdev=${allSiteStats.stdev != null ? allSiteStats.stdev.toFixed(4) : '-'} CPK=${allSiteStats.cpk != null ? allSiteStats.cpk.toFixed(4) : '-'}`
           : '',
         left: 'center',
         textStyle: { fontSize: 13 },
@@ -2522,7 +3615,7 @@ function renderHistogram(tabId: string) {
       title: {
         text: `${tab.item_number}.${param_name}`,
         subtext: allSiteStats
-          ? `Min=${allSiteStats.min_val?.toFixed(4)} Max=${allSiteStats.max_val?.toFixed(4)} Mean=${allSiteStats.mean?.toFixed(4)} Stdev=${allSiteStats.stdev?.toFixed(4)} CPK=${allSiteStats.cpk?.toFixed(4)}`
+          ? `Min=${allSiteStats.min_val != null ? allSiteStats.min_val.toFixed(4) : '-'} Max=${allSiteStats.max_val != null ? allSiteStats.max_val.toFixed(4) : '-'} Mean=${allSiteStats.mean != null ? allSiteStats.mean.toFixed(4) : '-'} Stdev=${allSiteStats.stdev != null ? allSiteStats.stdev.toFixed(4) : '-'} CPK=${allSiteStats.cpk != null ? allSiteStats.cpk.toFixed(4) : '-'}`
           : '',
         left: 'center',
         textStyle: { fontSize: 13 },
@@ -3014,16 +4107,22 @@ function renderTrimScatter(tabId: string, tab: Tab, chart: any) {
         let content = ''
         if (isActualMode) {
           const stepAllMean = getTrimStepAllMeanDisplay(tab, stepInfo)
+          const stepPercent = getTrimStepPercentDisplay(tab, stepInfo)
           const stepPreMean = getTrimStepPreMeanDisplay(tab, stepInfo)
           const stepPostMean = getTrimStepPostMeanDisplay(tab, stepInfo)
           const stepQty = getTrimStepQty(tab, stepInfo)
+          const pctHtml = stepPercent !== '-' ? ` <span style="color:#722ed1;font-weight:bold">(${stepPercent})</span>` : ''
           content = `<div style="margin-bottom:4px">
-            <div><b>all_mean (Post-Pre):</b> <span style="color:#722ed1;font-weight:bold">${stepAllMean}</span> ${deltaUnit || ''}</div>
+            <div><b>all_mean (Post-Pre):</b> <span style="color:#722ed1;font-weight:bold">${stepAllMean}</span> ${deltaUnit || ''}${pctHtml}</div>
             <div style="font-size:11px;color:#666;margin-top:2px">Pre_mean: <b>${stepPreMean}</b> | Post_mean: <b>${stepPostMean}</b> | Qty: <b>${stepQty}</b></div>
           </div>`
         } else {
           const stepAllMean = getTrimStepAllMean(tab, stepInfo)
-          content = `<div style="margin-bottom:4px"><b>ALL Mean:</b> <span style="color:#722ed1;font-weight:bold">${stepAllMean != null ? stepAllMean.toFixed(4) : '-'}</span> ${trimData.unit || ''}</div>`
+          const scanDelta = getTrimScanStepDeltaDisplay(tab, stepInfo)
+          const scanPercent = getTrimScanStepPercentDisplay(tab, stepInfo)
+          const pctHtml = scanPercent !== '-' ? ` <span style="color:#722ed1;font-weight:bold">(${scanPercent})</span>` : ''
+          const deltaHtml = scanDelta !== '-' ? ` <span style="color:#666;margin-left:6px">Delta: <b style="color:#1890ff">${scanDelta}</b> ${deltaUnit || ''}${pctHtml}</span>` : ''
+          content = `<div style="margin-bottom:4px"><b>ALL Mean:</b> <span style="color:#722ed1;font-weight:bold">${stepAllMean != null ? stepAllMean.toFixed(4) : '-'}</span> ${trimData.unit || ''}${deltaHtml}</div>`
         }
 
         // Site means for visible sites
@@ -3132,7 +4231,11 @@ function renderScatter(tabId: string) {
   const series: any[] = allSites.map((s: any, idx: number) => {
     let validData = []
     if (hasValidData) {
-      validData = s.scatter.filter((p: any) => p.val >= validMin! && p.val <= validMax!)
+      if (tab.options.filter_type === 'fail_data') {
+        validData = s.scatter.filter((p: any) => (ll != null && p.val < ll) || (ul != null && p.val > ul))
+      } else {
+        validData = s.scatter.filter((p: any) => p.val >= validMin! && p.val <= validMax!)
+      }
       if (activeLevel != null) {
         validData = validData.filter((p: any) => {
           const lvl = valToLevel(p.val, mapMinVal, mapMaxVal, NUM_COLOR_LEVELS)
@@ -3242,7 +4345,7 @@ function renderScatter(tabId: string) {
     title: {
       text: `${tab.item_number}.${param_name}`,
       subtext: allSiteStats
-        ? `Min=${allSiteStats.min_val?.toFixed(4)} Max=${allSiteStats.max_val?.toFixed(4)} Mean=${allSiteStats.mean?.toFixed(4)} Stdev=${allSiteStats.stdev?.toFixed(4)} CPK=${allSiteStats.cpk?.toFixed(4)}`
+        ? `Min=${allSiteStats.min_val != null ? allSiteStats.min_val.toFixed(4) : '-'} Max=${allSiteStats.max_val != null ? allSiteStats.max_val.toFixed(4) : '-'} Mean=${allSiteStats.mean != null ? allSiteStats.mean.toFixed(4) : '-'} Stdev=${allSiteStats.stdev != null ? allSiteStats.stdev.toFixed(4) : '-'} CPK=${allSiteStats.cpk != null ? allSiteStats.cpk.toFixed(4) : '-'}`
         : '',
       left: 'center',
       textStyle: { fontSize: 13 },
@@ -3259,7 +4362,7 @@ function renderScatter(tabId: string) {
       max: parseFloat(yMax.toFixed(6)),
     },
     series,
-  })
+  }, true)
 }
 
 // ── Wafer Map 渲染 ─────────────────────────────────────
@@ -3284,6 +4387,20 @@ function renderWaferMap(tabId: string, canvas: HTMLCanvasElement) {
   const tab = getTabById(tabId)
   if (!tab?.data) return
 
+  const trimPanelRef = getTrimPanelRef(tabId)
+  const activeParamName = tab.data.param_name || tab.param_name || ''
+  if (trimPanelRef.value.visible && trimPanelRef.value.paramName && trimPanelRef.value.paramName !== activeParamName) {
+    trimPanelRef.value = createEmptyTrimPanel()
+  }
+  if (waferMapState[tabId]) {
+    if (waferMapState[tabId].lastParamName && waferMapState[tabId].lastParamName !== activeParamName) {
+      waferMapState[tabId].locatedCoord = null
+      if (tabId === VS_TAB_ID) vsMapCoordError.value = ''
+      else mapCoordError.value = ''
+    }
+    waferMapState[tabId].lastParamName = activeParamName
+  }
+
   // 与 histogram/scatter 一致：按 site_view/active_sites 过滤(由顶部 Site chip 控制)
   // all_only(ALL聚合)时，wafer map 仍展示全部 site dies（site0 无独立 wafer_map）
   const v = tab.options?.site_view ?? 'all'
@@ -3307,20 +4424,23 @@ function renderWaferMap(tabId: string, canvas: HTMLCanvasElement) {
   ctx.clearRect(0, 0, canvas.width, canvas.height)
 
   if (allData.length === 0) {
-    if (waferMapState[tabId]) waferMapState[tabId].dies = []
+    if (waferMapState[tabId]) {
+      waferMapState[tabId].dies = []
+      waferMapState[tabId].legendBlocks = []
+    }
+    syncWaferCoordTooltip(tabId)
     return
   }
 
   const allSiteStats = tab.data.sites.find((s: any) => s.site === 0)?.stats
-  if (!allSiteStats || allSiteStats.min_val == null) {
-    if (waferMapState[tabId]) waferMapState[tabId].dies = []
-    return
-  }
+  const hasValidStats = allSiteStats != null && allSiteStats.min_val != null && allSiteStats.max_val != null
+  const ll = tab.data.lower_limit
+  const ul = tab.data.upper_limit
 
-  let minVal = allSiteStats.min_val
-  let maxVal = allSiteStats.max_val
-  
-  if (tab.options.filter_type === 'custom') {
+  let minVal = hasValidStats ? allSiteStats.min_val : 0
+  let maxVal = hasValidStats ? allSiteStats.max_val : 1
+
+  if (hasValidStats && tab.options.filter_type === 'custom') {
     if (tab.options.custom_min != null) minVal = Math.min(minVal, tab.options.custom_min)
     if (tab.options.custom_max != null) maxVal = Math.max(maxVal, tab.options.custom_max)
   }
@@ -3330,7 +4450,14 @@ function renderWaferMap(tabId: string, canvas: HTMLCanvasElement) {
     maxVal += 1
   }
 
-  const validData = allData.filter(d => d.val >= allSiteStats.min_val && d.val <= allSiteStats.max_val)
+  let validData: any[] = []
+  if (hasValidStats) {
+    if (tab.options.filter_type === 'fail_data') {
+      validData = allData.filter(d => (ll != null && d.val < ll) || (ul != null && d.val > ul))
+    } else {
+      validData = allData.filter(d => d.val >= allSiteStats.min_val && d.val <= allSiteStats.max_val)
+    }
+  }
 
   // 用全部site（含隐藏的）计算坐标范围，保持map位置稳定
   const allCoords: any[] = []
@@ -3437,30 +4564,81 @@ function renderWaferMap(tabId: string, canvas: HTMLCanvasElement) {
     ctx.fillRect(px, py, Math.max(0.5, dieW - 0.2), Math.max(0.5, dieH - 0.2))
   })
 
+  if (!hasValidStats || validData.length === 0) {
+    if (waferMapState[tabId]) {
+      waferMapState[tabId].dies = []
+      waferMapState[tabId].legendBlocks = []
+    }
+    syncWaferCoordTooltip(tabId)
+    return
+  }
+
   // 统计每个色阶die数量
   const levelCounts = new Array(NUM_COLOR_LEVELS).fill(0)
   validData.forEach(d => {
     levelCounts[valToLevel(d.val, minVal, maxVal, NUM_COLOR_LEVELS)]++
   })
 
-  // 绘制有效die，记录位置供hover检测
+  // 绘制有效die，记录位置供hover检测与坐标聚光灯高亮
   const dies: typeof waferMapState[string]['dies'] = []
   const activeLevel = waferMapState[tabId]?.activeLevel
+  const locatedCoord = waferMapState[tabId]?.locatedCoord ?? null
+  let locatedDieMatch: typeof waferMapState[string]['dies'][number] | null = null
 
   validDataRot.forEach(d => {
     const lvl = valToLevel(d.val, minVal, maxVal, NUM_COLOR_LEVELS)
-    
+
     // 如果有选中的色阶且当前die不在此色阶，跳过绘制
     if (activeLevel != null && lvl !== activeLevel) return
 
     const px = offsetX + (d.rx - rMinX) * dieW
     const py = offsetY + (d.ry - rMinY) * dieH
-    
-    ctx.fillStyle = levelToColor(lvl, NUM_COLOR_LEVELS)
-    ctx.fillRect(px, py, Math.max(0.5, dieW - 0.2), Math.max(0.5, dieH - 0.2))
-    dies.push({ px, py, width: dieW, height: dieH, dieX: d.x, dieY: d.y, val: d.val, site: d.site, lvl })
+    const entry = { px, py, width: dieW, height: dieH, dieX: d.x, dieY: d.y, val: d.val, site: d.site, lvl }
+    dies.push(entry)
+    if (locatedCoord && d.x === locatedCoord.x && d.y === locatedCoord.y) {
+      locatedDieMatch = entry
+    }
   })
   if (waferMapState[tabId]) waferMapState[tabId].dies = dies
+
+  // 聚光灯模式：定位到目标坐标时压暗其余Die，仅目标Die全亮+双色加粗边框突出显示
+  const hasSpotlight = locatedDieMatch != null
+  if (hasSpotlight) {
+    ctx.save()
+    ctx.globalAlpha = 0.25
+  }
+  dies.forEach(d => {
+    if (hasSpotlight && locatedDieMatch && d.dieX === locatedDieMatch.dieX && d.dieY === locatedDieMatch.dieY) {
+      return
+    }
+    ctx.fillStyle = levelToColor(d.lvl, NUM_COLOR_LEVELS)
+    ctx.fillRect(d.px, d.py, Math.max(0.5, d.width - 0.2), Math.max(0.5, d.height - 0.2))
+  })
+  if (hasSpotlight) {
+    ctx.restore()
+  }
+
+  if (locatedDieMatch) {
+    const ld = locatedDieMatch as typeof waferMapState[string]['dies'][number]
+    ctx.fillStyle = levelToColor(ld.lvl, NUM_COLOR_LEVELS)
+    ctx.fillRect(ld.px, ld.py, Math.max(0.5, ld.width - 0.2), Math.max(0.5, ld.height - 0.2))
+
+    const cx = ld.px + ld.width / 2
+    const cy = ld.py + ld.height / 2
+    const boxW = Math.max(ld.width + 4, 10)
+    const boxH = Math.max(ld.height + 4, 10)
+    const bx = cx - boxW / 2
+    const by = cy - boxH / 2
+
+    ctx.save()
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 4
+    ctx.strokeRect(bx, by, boxW, boxH)
+    ctx.strokeStyle = '#ff1f1f'
+    ctx.lineWidth = 2
+    ctx.strokeRect(bx, by, boxW, boxH)
+    ctx.restore()
+  }
 
   // ── 绘制图例（三列：range | 色块 | count）────────────
   const legendStartX = mapAreaW + margin + margin
@@ -3522,6 +4700,9 @@ function renderWaferMap(tabId: string, canvas: HTMLCanvasElement) {
   ctx.textBaseline = 'bottom'
   ctx.fillText('Range', blockX - 4 - LEGEND_RANGE_W / 2, legendTopY - 2)
   ctx.fillText('n', countX + 20, legendTopY - 2)
+
+  // 同步当前定位坐标在 Map 图上的信息浮窗
+  syncWaferCoordTooltip(tabId)
 }
 
 // ── 工具函数 ───────────────────────────────────────────
@@ -3545,6 +4726,7 @@ function formatDate(d: string) {
 
 onMounted(async () => {
   window.addEventListener('resize', resizeAllCharts)
+  document.addEventListener('click', hideWaferCoordTooltips)
   await fetchParamList()
   await fetchLotInfo()
   addTab()
@@ -3552,6 +4734,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', resizeAllCharts)
+  document.removeEventListener('click', hideWaferCoordTooltips)
 })
 </script>
 
@@ -3786,6 +4969,8 @@ onUnmounted(() => {
   text-align: center;
 }
 .stats-table th { background: #fafafa; color: #666; }
+.stats-table th.th-sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.stats-table th.th-sortable:hover { background: #eef1f4; }
 
 .chart-container {
   width: 100%;
@@ -3809,6 +4994,536 @@ onUnmounted(() => {
   white-space: nowrap;
   z-index: 10;
   line-height: 1.6;
+}
+
+.wafer-map-container {
+  position: relative;
+}
+
+.wafer-coord-panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.wafer-coord-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-size: 12px;
+  color: #333;
+}
+
+.wafer-coord-box label {
+  font-weight: 600;
+  color: #555;
+  user-select: none;
+}
+
+.wafer-coord-input {
+  width: 54px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  font-size: 12px;
+  outline: none;
+}
+
+.wafer-coord-input:focus {
+  border-color: #1890ff;
+}
+
+.wafer-coord-btn {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #1890ff;
+  border-radius: 3px;
+  background: #1890ff;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  line-height: 20px;
+}
+
+.wafer-coord-btn:hover {
+  background: #40a9ff;
+  border-color: #40a9ff;
+}
+
+.wafer-coord-error {
+  padding: 4px 8px;
+  background: #fff2f0;
+  border: 1px solid #ffccc7;
+  border-radius: 4px;
+  color: #cf1322;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.wafer-trim-table-box {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 5px 6px;
+  font-size: 11px;
+  color: #333;
+  max-width: 380px;
+}
+
+.wafer-trim-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: #333;
+  font-size: 11px;
+}
+
+.wafer-trim-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wafer-trim-pick-btn {
+  height: 19px;
+  padding: 0 6px;
+  font-size: 11px;
+  border: 1px solid #1890ff;
+  border-radius: 3px;
+  background: #fff;
+  color: #1890ff;
+  cursor: pointer;
+  line-height: 17px;
+}
+
+.wafer-trim-pick-btn:hover {
+  background: #e6f7ff;
+}
+
+.wafer-trim-close-btn {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: 1px solid #d9d9d9;
+  border-radius: 3px;
+  background: #fff;
+  color: #666;
+  font-size: 13px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.wafer-trim-close-btn:hover {
+  color: #ff4d4f;
+  border-color: #ff4d4f;
+}
+
+.wafer-trim-table-wrap {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.wafer-trim-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 11px;
+}
+
+.wafer-trim-table th,
+.wafer-trim-table td {
+  border: 1px solid #e8e8e8;
+  padding: 3px 5px;
+  white-space: nowrap;
+}
+
+.wafer-trim-table th {
+  background: #f5f7fa;
+  color: #555;
+  font-weight: 600;
+  text-align: center;
+}
+
+.trim-col-num {
+  text-align: center;
+  color: #666;
+  min-width: 32px;
+}
+
+.trim-col-param {
+  cursor: pointer;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trim-col-param:hover {
+  background: #e6f7ff;
+}
+
+.trim-param-custom-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.trim-param-custom-inner .trim-param-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trim-row-remove-btn {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.trim-row-remove-btn:hover {
+  color: #ff4d4f;
+}
+
+.trim-append-row {
+  cursor: pointer;
+}
+
+.trim-append-cell {
+  text-align: center;
+  color: #1890ff;
+  background: #f9fcff;
+  font-size: 11px;
+}
+
+.trim-append-row:hover .trim-append-cell {
+  background: #e6f7ff;
+}
+
+.trim-slot-tag {
+  display: inline-block;
+  padding: 0 4px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: #eef4ff;
+  color: #1d5bd6;
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.trim-param-name {
+  color: #333;
+  font-size: 11px;
+}
+
+.trim-param-empty {
+  color: #aaa;
+  font-style: italic;
+}
+
+.trim-col-val {
+  text-align: right;
+  font-family: Consolas, monospace;
+  color: #222;
+  min-width: 52px;
+}
+
+/* Trim 关联参数选择弹窗 */
+.trim-picker-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trim-picker-modal {
+  width: 720px;
+  max-width: 92vw;
+  max-height: 82vh;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.trim-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  font-weight: 600;
+  font-size: 14px;
+  color: #222;
+}
+
+.trim-picker-close {
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  color: #888;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.trim-picker-close:hover {
+  color: #222;
+}
+
+.trim-picker-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fafafa;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.trim-picker-custom-bar {
+  padding: 10px 14px;
+  background: #fafafa;
+  border-bottom: 1px solid #f0f0f0;
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+.trim-picker-custom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.trim-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: #e6f7ff;
+  border: 1px solid #91d5ff;
+  color: #096dd9;
+  font-size: 12px;
+}
+
+.trim-picker-chip-rm {
+  border: none;
+  background: transparent;
+  color: #69c0ff;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.trim-picker-chip-rm:hover {
+  color: #ff4d4f;
+}
+
+.trim-picker-slot-card {
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  padding: 6px 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.trim-picker-slot-card.active {
+  border-color: #1890ff;
+  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.18);
+}
+
+.trim-picker-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.trim-picker-clear {
+  border: none;
+  background: transparent;
+  color: #999;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.trim-picker-clear:hover {
+  color: #ff4d4f;
+}
+
+.trim-picker-slot-val {
+  font-size: 11px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trim-picker-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.trim-picker-search {
+  flex: 1;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  font-size: 12px;
+  outline: none;
+}
+
+.trim-picker-search:focus {
+  border-color: #1890ff;
+}
+
+.trim-picker-scope {
+  display: flex;
+  gap: 4px;
+}
+
+.trim-picker-scope button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+  color: #555;
+  cursor: pointer;
+}
+
+.trim-picker-scope button.active {
+  border-color: #1890ff;
+  background: #e6f7ff;
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.trim-picker-list-wrap {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 360px;
+}
+
+.trim-picker-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.trim-picker-table th {
+  position: sticky;
+  top: 0;
+  background: #f5f7fa;
+  border-bottom: 1px solid #e8e8e8;
+  padding: 6px 8px;
+  text-align: left;
+  color: #555;
+  z-index: 1;
+}
+
+.trim-picker-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #f2f2f2;
+}
+
+.trim-picker-table tbody tr {
+  cursor: pointer;
+}
+
+.trim-picker-table tbody tr:hover {
+  background: #f0f7ff;
+}
+
+.trim-picker-table tbody tr.selected {
+  background: #bae7ff;
+  font-weight: 600;
+}
+
+.trim-picker-table tbody tr.bound {
+  background: #f6ffed;
+}
+
+.trim-picker-name-cell {
+  word-break: break-all;
+}
+
+.trim-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.trim-picker-footer-right {
+  display: flex;
+  gap: 8px;
+}
+
+.trim-picker-btn-secondary {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  color: #333;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.trim-picker-btn-secondary:hover {
+  border-color: #1890ff;
+  color: #1890ff;
+}
+
+.trim-picker-btn-primary {
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid #1890ff;
+  border-radius: 4px;
+  background: #1890ff;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.trim-picker-btn-primary:hover {
+  background: #40a9ff;
+  border-color: #40a9ff;
 }
 
 /* Map下方Site图例 */

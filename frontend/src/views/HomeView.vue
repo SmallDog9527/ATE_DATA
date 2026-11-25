@@ -86,7 +86,7 @@
           v-model="filters.lot_id"
           placeholder="批号筛选"
           class="filter-input"
-          @input="fetchLotsFromFirstPage"
+          @input="onTopLotIdInput"
         />
         <select v-model="filters.status" class="filter-select" @change="fetchLotsFromFirstPage">
           <option value="">全部状态</option>
@@ -659,6 +659,18 @@ function stopPolling() {
 
 onUnmounted(stopPolling)
 
+function commaOrTextMatcher({ value, filterText }: any): boolean {
+  if (!filterText) return true
+  if (value == null) return false
+  const tokens = String(filterText)
+    .split(/[,，]/)
+    .map(t => t.trim().toLowerCase())
+    .filter(Boolean)
+  if (!tokens.length) return true
+  const strVal = String(value).toLowerCase()
+  return tokens.some(t => strVal.includes(t))
+}
+
 const defaultColDef: ColDef = {
   resizable: true,
   sortable: true,
@@ -917,8 +929,22 @@ const columnDefs: ColDef[] = [
           showProductDialog(p.data)
       }
   },
-  { headerName: '批号', field: 'lot_id', width: 120, filter: 'agTextColumnFilter', cellClass: 'selectable-cell' },
-  { headerName: '晶圆编号', field: 'wafer_id', width: 120, filter: 'agTextColumnFilter', cellClass: 'selectable-cell' },
+  { 
+    headerName: '批号', 
+    field: 'lot_id', 
+    width: 120, 
+    filter: 'agTextColumnFilter', 
+    filterParams: { textMatcher: commaOrTextMatcher, maxNumConditions: 1, suppressAndOrCondition: true },
+    cellClass: 'selectable-cell' 
+  },
+  { 
+    headerName: '晶圆编号', 
+    field: 'wafer_id', 
+    width: 120, 
+    filter: 'agTextColumnFilter', 
+    filterParams: { textMatcher: commaOrTextMatcher, maxNumConditions: 1, suppressAndOrCondition: true },
+    cellClass: 'selectable-cell' 
+  },
   { 
     headerName: '测试项', 
     field: 'item_count', 
@@ -1038,7 +1064,7 @@ const columnDefs: ColDef[] = [
     valueFormatter: (p) => formatDateTime(p.value)
   },
   {
-    headerName: '测试用时',
+    headerName: '测试总时',
     width: 120,
     filter: 'agNumberColumnFilter',
     valueGetter: (p: any) => {
@@ -1069,6 +1095,20 @@ const columnDefs: ColDef[] = [
       }
       return p.value != null ? `${p.value.toFixed(2)} H` : '-';
     }
+  },
+  {
+    headerName: '测试用时',
+    field: 'total_testing_time',
+    width: 120,
+    filter: 'agNumberColumnFilter',
+    valueFormatter: (p: any) => p.value != null ? `${Number(p.value).toFixed(2)} H` : '-'
+  },
+  {
+    headerName: '闲置用时',
+    field: 'idle_time',
+    width: 120,
+    filter: 'agNumberColumnFilter',
+    valueFormatter: (p: any) => p.value != null ? `${Number(p.value).toFixed(2)} H` : '-'
   },
   { 
     headerName: '上传日期', 
@@ -1239,6 +1279,20 @@ async function fetchLotsFromFirstPage() {
   await fetchLots()
 }
 
+function onTopLotIdInput() {
+  if (gridApi.value) {
+    const model = gridApi.value.getFilterModel() || {}
+    const text = filters.value.lot_id
+    if (text && text.trim()) {
+      model.lot_id = { filterType: 'text', type: 'contains', filter: text }
+    } else {
+      delete model.lot_id
+    }
+    gridApi.value.setFilterModel(model)
+  }
+  fetchLotsFromFirstPage()
+}
+
 async function goBackendPage(page: number) {
   const nextPage = Math.min(Math.max(1, page), backendTotalPages.value)
   if (nextPage === backendPage.value) return
@@ -1342,7 +1396,7 @@ function onGridFilterChanged() {
 
   if (
     nextProductName === filters.value.product_name &&
-    nextLotId === filters.value.lot_id &&
+    nextLotId === filters.value.lot_id.trim() &&
     nextStatus === filters.value.status &&
     !backendFilterChanged
   ) {
@@ -1350,7 +1404,9 @@ function onGridFilterChanged() {
   }
 
   filters.value.product_name = nextProductName
-  filters.value.lot_id = nextLotId
+  if (filters.value.lot_id.trim() !== nextLotId) {
+    filters.value.lot_id = nextLotId
+  }
   filters.value.status = nextStatus
   backendGridFilters.value = nextBackendGridFilters
 
@@ -1801,7 +1857,10 @@ watch(activeHomeTab, (newTab) => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  background: #f0f2f5;
+  padding: 8px 12px;
+  box-sizing: border-box;
 }
 .toolbar {
   display: flex;
@@ -2147,34 +2206,39 @@ watch(activeHomeTab, (newTab) => {
 }
 .home-tabs {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
-  background: white;
-  padding: 8px 12px;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  margin-bottom: 0;
+  background: #f0f2f5;
+  padding: 0;
+  border-radius: 0;
+  border-bottom: none;
+  box-shadow: none;
+  flex-shrink: 0;
 }
 .home-tab-btn {
-  padding: 8px 18px;
-  border: none;
-  border-radius: 8px;
-  font-size: 13px;
+  padding: 6px 16px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  background: transparent;
-  color: #64748b;
+  background: #ffffff;
+  color: #595959;
   transition: all 0.2s;
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.home-tab-btn:hover {
-  background: #f1f5f9;
-  color: #3b82f6;
+.home-tab-btn:hover:not(.active) {
+  background: #ffffff;
+  color: #1890ff;
+  border-color: #1890ff;
 }
 .home-tab-btn.active {
-  background: #eff6ff;
-  color: #3b82f6;
+  background: #e6f7ff;
+  border-color: #1890ff;
+  color: #1890ff;
 }
 
 :deep(.date-range-floating) {

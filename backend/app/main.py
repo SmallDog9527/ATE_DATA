@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import auth, lots, products, analysis, users, shares, reports, programs, specs, tools
 from app.api.routes import settings as settings_router
+from app.api.routes import todo
 
 app = FastAPI(
     title="Chip ATE Analysis System",
@@ -27,9 +28,13 @@ app.include_router(settings_router.router,  prefix="/api")
 app.include_router(programs.router,         prefix="/api")
 app.include_router(specs.router,            prefix="/api")
 app.include_router(tools.router,            prefix="/api")
+app.include_router(todo.router,             prefix="/api")
 
-from app.api.routes import ft_yield
+from app.api.routes import ft_yield, ai_config, ai_db, vpn
 app.include_router(ft_yield.router,         prefix="/api")
+app.include_router(ai_config.router,        prefix="/api")
+app.include_router(ai_db.router,            prefix="/api")
+app.include_router(vpn.router,              prefix="/api")
 
 
 
@@ -63,6 +68,11 @@ def on_startup():
             conn.execute(text("UPDATE lots SET status = 'failed' WHERE status IN ('processing', 'pending')"))
             # Auto-convert existing failed 0-byte logs to skipped
             conn.execute(text("UPDATE ftp_upload_logs SET status = 'skipped', error_msg = 'Remote file is empty (0 bytes)' WHERE status = 'failed' AND (error_msg ILIKE '%0 bytes%' OR error_msg ILIKE '%Remote file is empty%')"))
+            # Upgrade legacy default agent_name to ChipAgent
+            conn.execute(
+                text("UPDATE ai_system_settings SET agent_name = 'ChipAgent' WHERE agent_name = :legacy_name"),
+                {"legacy_name": "\u5c0f\u82af"},
+            )
             conn.commit()
         except Exception:
             conn.rollback()
@@ -84,6 +94,31 @@ def on_startup():
 
     from app.tasks.ftp_scheduler import start_scheduler
     start_scheduler()
+
+    # Sync persisted Anti + VPN sing-box runtime configuration on startup
+    try:
+        from app.core.database import SessionLocal
+        from app.models.vpn_config import AntiVpnSetting, VpnNode
+        from app.services.vpn_service import apply_singbox_config
+        db = SessionLocal()
+        try:
+            vpn_cfg = db.query(AntiVpnSetting).first()
+            if vpn_cfg:
+                active_node = None
+                if vpn_cfg.active_node_id is not None:
+                    active_node = db.query(VpnNode).filter(VpnNode.id == vpn_cfg.active_node_id).first()
+                apply_singbox_config(enabled=bool(vpn_cfg.enabled), active_node=active_node)
+
+            # Sync all enabled LLM provider catalogs into ChipAgent DSH routing on startup
+            try:
+                from app.api.routes.ai_config import sync_all_providers_to_chipagent
+                sync_all_providers_to_chipagent(db)
+            except Exception as exc:
+                print(f"[system_startup] Warning: Failed to sync provider catalog to ChipAgent: {exc}")
+        finally:
+            db.close()
+    except Exception as exc:
+        print(f"[system_startup] Warning: Failed to sync sing-box configuration: {exc}")
 
 
 @app.on_event("shutdown")

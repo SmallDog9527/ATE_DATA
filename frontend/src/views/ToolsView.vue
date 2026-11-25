@@ -133,10 +133,12 @@
 
 <script setup lang="ts">
 import { ref, computed, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '@/api'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
+const router = useRouter()
 
 interface ToolButton {
   label: string
@@ -208,6 +210,18 @@ function getButton1Label(tool: ToolItem): string {
 const toolsList = computed<ToolItem[]>(() => {
   const items: ToolItem[] = [
     {
+      id: 3,
+      name: 'To Do List（日常工作清单）',
+      description: '日常工作待办清单：产品分组、子任务、今天要处理、一键周报，改动自动同步生成「任务清单.md」',
+      btn1: {
+        label: '打开页面',
+        className: 'btn-primary',
+        action: () => {
+          router.push('/todo')
+        },
+      },
+    },
+    {
       id: 1,
       name: '程序增加Function测试时间',
       description: '针对旧程序，上传程序后自动下载，编译测试后在pgs同目录会生成time.csv来查看各个Function的测试时间',
@@ -242,7 +256,7 @@ const toolsList = computed<ToolItem[]>(() => {
 
   // Admin 模式下在下载 excel 模版右侧增加上传 excel 模版
   if (authStore.isAdmin) {
-    items[1].btn3 = {
+    items[2].btn3 = {
       label: isTemplateUploading.value ? '上传模版中...' : '上传excel模版',
       className: 'btn-default',
       action: () => {

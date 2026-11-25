@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>任务 - ChipAgent</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #1e293b; height: 100vh; display: flex; flex-direction: column; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  .container { flex: 1; overflow-y: auto; padding: 16px 24px; }
+  .task-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 16px; transition: box-shadow 0.15s; }
+  .task-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .task-card .check { width: 20px; height: 20px; border: 2px solid #cbd5e1; border-radius: 4px; cursor: pointer; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .task-card .check.done { background: #2563eb; border-color: #2563eb; }
+  .task-card .check.done::after { content: '✓'; color: #fff; font-size: 13px; }
+  .task-card .info { flex: 1; }
+  .task-card .title { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .task-card .title.done { text-decoration: line-through; color: #94a3b8; }
+  .task-card .meta { display: flex; gap: 16px; font-size: 12px; color: #64748b; align-items: center; }
+  .task-card .priority { padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; }
+  .priority-p0 { background: #fef2f2; color: #dc2626; }
+  .priority-p1 { background: #fffbeb; color: #d97706; }
+  .priority-p2 { background: #f0fdf4; color: #16a34a; }
+  .task-card .status { padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; }
+  .status-suggested { background: #f1f5f9; color: #475569; }
+  .status-confirmed { background: #eff6ff; color: #2563eb; }
+  .status-done { background: #f0fdf4; color: #16a34a; }
+  .task-card .actions { display: flex; gap: 8px; }
+  .task-card .btn { padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; border: 1px solid #e2e8f0; background: #fff; color: #475569; transition: all 0.15s; }
+  .task-card .btn:hover { background: #f8fafc; }
+  .task-card .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .task-card .btn-primary:hover { background: #1d4ed8; }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .filter-bar .spacer { flex: 1; }
+  .filter-btn { padding: 6px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; border: 1px solid #e2e8f0; background: #fff; color: #475569; }
+  .filter-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .new-btn { padding: 6px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; border: none; background: #2563eb; color: #fff; display: inline-flex; align-items: center; gap: 4px; }
+  .new-btn:hover { background: #1d4ed8; }
+  .create-form { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .create-form input[type=text] { flex: 1; padding: 7px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; outline: none; }
+  .create-form input[type=text]:focus { border-color: #2563eb; }
+  .create-form input[type=date], .create-form select { padding: 6px 8px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 12px; color: #475569; outline: none; }
+  .create-form .btn { padding: 6px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; border: 1px solid #e2e8f0; background: #fff; color: #475569; }
+  .create-form .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .empty { text-align: center; padding: 60px; color: #94a3b8; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all', this)">全部</button>
+    <button class="filter-btn" onclick="setFilter('suggested', this)">建议</button>
+    <button class="filter-btn" onclick="setFilter('confirmed', this)">已确认</button>
+    <button class="filter-btn" onclick="setFilter('done', this)">已完成</button>
+    <span class="spacer"></span>
+    <button class="new-btn" onclick="toggleCreate()">+ 新建任务</button>
+  </div>
+  <div class="create-form" id="createForm" style="display:none">
+    <input type="text" id="newTitle" placeholder="任务标题，回车保存" onkeydown="if(event.key==='Enter')submitTask()">
+    <select id="newPriority"><option>P2</option><option>P1</option><option>P0</option></select>
+    <input type="date" id="newDeadline">
+    <button class="btn btn-primary" onclick="submitTask()">保存</button>
+    <button class="btn" onclick="toggleCreate()">取消</button>
+  </div>
+  <div id="taskList"></div>
+</div>
+<script>
+const API = window.location.origin;
+let currentFilter = 'all';
+
+async function loadTasks() {
+  try {
+    const resp = await fetch(API + '/api/mail/tasks');
+    let tasks = await resp.json();
+    if (currentFilter !== 'all') tasks = tasks.filter(t => t.status === currentFilter);
+    renderTasks(tasks);
+  } catch(e) {
+    document.getElementById('taskList').innerHTML = '<div class="empty">加载失败</div>';
+  }
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadTasks();
+}
+
+function renderTasks(tasks) {
+  if (!tasks.length) { document.getElementById('taskList').innerHTML = '<div class="empty">暂无任务</div>'; return; }
+  const html = tasks.map(t => {
+    const isDone = t.status === 'done';
+    let actions = '';
+    if (t.status === 'suggested') actions = `<button class="btn btn-primary" onclick="confirmTask(${t.id})">确认</button><button class="btn" onclick="deleteTask(${t.id})">忽略</button>`;
+    else if (t.status === 'confirmed') actions = `<button class="btn btn-primary" onclick="doneTask(${t.id})">完成</button>`;
+    return `<div class="task-card">
+      <div class="check ${isDone ? 'done' : ''}" onclick="${isDone ? `reopenTask(${t.id})` : `doneTask(${t.id})`}"></div>
+      <div class="info">
+        <div class="title ${isDone ? 'done' : ''}">${escapeHtml(t.title || '')}</div>
+        <div class="meta">
+          <span class="priority priority-${(t.priority||'p2').toLowerCase()}">${t.priority || 'P2'}</span>
+          <span class="status status-${t.status}">${({suggested:'建议',confirmed:'已确认',done:'已完成'})[t.status]||t.status}</span>
+          ${t.deadline ? `<span>截止: ${t.deadline}</span>` : ''}
+        </div>
+      </div>
+      <div class="actions">${actions}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('taskList').innerHTML = html;
+}
+
+async function confirmTask(id) { await fetch(API + '/api/mail/tasks/' + id + '/confirm', {method:'POST'}); loadTasks(); }
+async function doneTask(id) { await fetch(API + '/api/mail/tasks/' + id + '/done', {method:'POST'}); loadTasks(); }
+async function reopenTask(id) { await fetch(API + '/api/mail/tasks/' + id + '/reopen', {method:'POST'}); loadTasks(); }
+async function deleteTask(id) { await fetch(API + '/api/mail/tasks/' + id, {method:'DELETE'}); loadTasks(); }
+
+function toggleCreate() {
+  var f = document.getElementById('createForm');
+  var show = f.style.display === 'none';
+  f.style.display = show ? 'flex' : 'none';
+  if (show) document.getElementById('newTitle').focus();
+}
+async function submitTask() {
+  var title = document.getElementById('newTitle').value.trim();
+  if (!title) { document.getElementById('newTitle').focus(); return; }
+  var resp = await fetch(API + '/api/mail/tasks', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: title, priority: document.getElementById('newPriority').value, deadline: document.getElementById('newDeadline').value })
+  });
+  var r = await resp.json();
+  if (r.error) { alert(r.error); return; }
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newDeadline').value = '';
+  toggleCreate();
+  loadTasks();
+}
+
+function escapeHtml(s) { if(!s) return ''; const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+loadTasks();
+</script>
+</body>
+</html>

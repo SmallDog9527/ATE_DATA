@@ -1,5 +1,6 @@
 import os
 import re
+import zipfile
 
 # ATE tester detection keywords. The file header is matched in priority order.
 # LBS is handled first because it requires both '8200' and 'LBS'.
@@ -17,11 +18,23 @@ def detect_tester(filepath: str) -> str:
     """
     Detect the ATE tester type from the file header.
 
-    Returns one of: STS8200, STS8300, ETS364, VG34, T2K, TMT, LBS, UNKNOWN.
+    Returns one of: STS8200, STS8300, ETS364, VG34, T2K, T2K_INT, TMT, LBS, UNKNOWN.
     """
+    head: list[str] = []
     try:
-        with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-            head = [f.readline() for _ in range(15)]
+        if filepath.lower().endswith('.zip'):
+            with zipfile.ZipFile(filepath, 'r') as zf:
+                csv_members = [m for m in zf.namelist() if m.lower().endswith('.csv')]
+                target_member = csv_members[0] if csv_members else zf.namelist()[0]
+                with zf.open(target_member) as f:
+                    for _ in range(15):
+                        line = f.readline().decode('utf-8', errors='ignore')
+                        if not line:
+                            break
+                        head.append(line)
+        else:
+            with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+                head = [f.readline() for _ in range(15)]
     except Exception:
         return 'UNKNOWN'
 
@@ -29,8 +42,8 @@ def detect_tester(filepath: str) -> str:
     content_lower = content.lower()
     norm_content = re.sub(r'[ \t]+', ' ', content)
 
-    # 针对 LBS 传入的 T2K 数据定制识别规则：
-    # 如果含有 'LBS'，并且表头中没有 acco, sts8200, 或 ets 字样，则判定为 T2K 机台
+    # Heuristic for T2K data transferred via LBS:
+    # If contains 'LBS' and no acco, sts8200, or ets mentions, identify as T2K
     if 'LBS' in content:
         if 'acco' not in content_lower and 'sts8200' not in content_lower and 'ets' not in content_lower:
             return 'T2K'
@@ -53,6 +66,8 @@ def detect_tester(filepath: str) -> str:
         and 'Program Name :' in norm_content
         and 'Lot Number :' in norm_content
     ):
+        if 'Board id :' in norm_content or 'Code Name :' in norm_content:
+            return 'T2K_INT'
         return 'T2K'
 
     for tester_name, keyword in _TESTER_PATTERNS:

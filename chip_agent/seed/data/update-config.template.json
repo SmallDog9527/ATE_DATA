@@ -1,0 +1,8 @@
+{
+  "configRevision": 2,
+  "enabled": true,
+  "source": "\\\\192.168.1.111\\Tester\\Chipagent",
+  "autoCheck": true,
+  "checkIntervalMinutes": 60,
+  "_note_configRevision": "发布方每次变更 source 时把 configRevision +1。安装/升级时若本文件的 configRevision 高于本地 update-config.json，则强制同步 source（用户自己的启用开关、间隔等设置保留）。"
+}

@@ -6,19 +6,38 @@ backend/.env
 *.pyc
 
 # Node
-frontend/node_modules/
-frontend/dist/
+/frontend/node_modules/
+/frontend/dist/
+**/node_modules/
 
 # Data
 uploads/
+ftp_data/
 postgres_data/
 redis_data/
 grafana_data/
+chip_agent/data/
+chip_agent/sessions/
+chip_agent/workspace/
+chip_agent/dsh/out/
+chip_agent/dsh/target/
+docker/antigravity/data/
+docker/sing-box/data/
+docker/sing-box/config/.state/
 
 # Environment & Secrets
 .env
 *.env
 !.env.example
+chip_agent/seed/home/halo_key.tmp
+chip_agent/seed/data/config.json
+docker/sing-box/config/config.json
+docker/sing-box/config/.last_valid.json
+docker/sing-box/config/.status.json
+
+# Local runtime AI analysis & todo data
+backend/ai_analysis/
+backend/data/todo/
 
 # IDE
 .vscode/

@@ -55,6 +55,31 @@
           <label><input type="checkbox" v-model="options.show_fail_bin" @change="renderFailBinChart" /> Fail Bin Analysis</label>
         </div>
 
+        <div class="opt-group ink-control-group" v-if="hasCoords">
+          <span class="opt-label">Ink规则</span>
+          <select
+            v-model="selectedInkRuleId"
+            @change="onInkRuleSelectionChange"
+            class="ink-rule-select"
+            :disabled="inkLoading || availableInkRules.length === 0"
+          >
+            <option v-for="r in availableInkRules" :key="r.rule_id" :value="r.rule_id">
+              {{ r.name }}
+            </option>
+          </select>
+          <button
+            class="ink-toggle-btn"
+            :class="{ active: inkRuleActive }"
+            :disabled="inkLoading || !selectedInkRuleId"
+            @click="toggleInkRule"
+            :title="inkRuleActive ? '点击关闭 Ink 规则，切回原始统计与不含 Ink 的 Map 图' : '点击启用所选 Ink 规则，展示 ink_fail 并切换含 Ink 的 Map 图'"
+          >
+            <span v-if="inkLoading">⏳ 计算中...</span>
+            <span v-else-if="inkRuleActive">🎯 Ink规则: {{ activeInkRuleLabel }} ({{ inkFailCount }})</span>
+            <span v-else>🎯 Ink规则</span>
+          </button>
+        </div>
+
         <button v-if="showUploadBinNameBtn" class="export-btn" @click="uploadModalVisible = true" style="background: #1890ff; margin-right: 8px;">📝 上传 Bin Name</button>
         <button class="export-btn" @click="openParamAnalysis">📈 参数分析</button>
         <button class="export-btn" @click="handleExport">📁 导出 Excel</button>
@@ -110,8 +135,8 @@
               {{ getSitePass(s) }} ({{ getSiteTotal(s) > 0 ? (getSitePass(s) / getSiteTotal(s) * 100).toFixed(2) + '%' : '-' }})
             </td>
             <template v-if="showAllSiteColumn">
-              <td>{{ getTotalPass() }}</td>
-              <td>{{ getTotalAll() > 0 ? (getTotalPass() / getTotalAll() * 100).toFixed(2) + '%' : '-' }}</td>
+              <td>{{ getEffectiveTotalPass() }}</td>
+              <td>{{ getTotalAll() > 0 ? (getEffectiveTotalPass() / getTotalAll() * 100).toFixed(2) + '%' : '-' }}</td>
             </template>
             <td></td>
           </tr>
@@ -123,6 +148,15 @@
               <td>{{ getTotalAll() > 0 ? (getTotalFail() / getTotalAll() * 100).toFixed(2) + '%' : '-' }}</td>
             </template>
             <td></td>
+          </tr>
+          <tr v-if="inkRuleActive" class="summary-row ink-fail-row">
+            <td colspan="2">ink_fail <span class="ink-bin-tag">Bin60</span></td>
+            <td v-for="s in displayedSites" :key="s" class="ink-site-empty">-</td>
+            <template v-if="showAllSiteColumn">
+              <td class="ink-fail-value">{{ inkFailCount }}</td>
+              <td class="ink-fail-value">{{ getTotalAll() > 0 ? (inkFailCount / getTotalAll() * 100).toFixed(2) + '%' : '-' }}</td>
+            </template>
+            <td class="ink-fail-comment">{{ inkBreakdownText }}</td>
           </tr>
           <tr class="summary-row">
             <td colspan="2">Sum</td>
@@ -141,7 +175,13 @@
     <div class="bottom-area">
       <!-- 左：Bin Map -->
       <div class="map-section" v-show="hasCoords">
-        <div class="section-title">Bin Map</div>
+        <div class="section-title map-section-header">
+          <span>Bin Map</span>
+          <span v-if="inkRuleActive" class="map-ink-badge active">
+            含 Ink Map · {{ activeInkRuleLabel }} · Bin60_inkfail ({{ inkFailCount }})
+          </span>
+          <span v-else class="map-ink-badge">原始 Map（不含 Ink）</span>
+        </div>
         <div v-if="isTransferFilterActive" class="transfer-map-banner">
           <div class="transfer-map-info">
             <span class="transfer-badge">转移高亮</span>
@@ -155,14 +195,31 @@
           <button class="clear-transfer-btn" @click="clearDetailFilter" title="退出转移高亮，返回全图">✕ 退出转移视图</button>
         </div>
         <div class="map-with-legend" style="position:relative">
+          <div class="wafer-coord-panel" @click.stop>
+            <div class="wafer-coord-box">
+              <label>X=</label>
+              <input v-model="mapCoordX" type="number" step="1" class="wafer-coord-input" @keyup.enter="locateBinDie" />
+              <label>Y=</label>
+              <input v-model="mapCoordY" type="number" step="1" class="wafer-coord-input" @keyup.enter="locateBinDie" />
+              <button type="button" class="wafer-coord-btn" @click="locateBinDie">确认</button>
+            </div>
+            <div v-if="mapCoordError" class="wafer-coord-error">{{ mapCoordError }}</div>
+          </div>
           <canvas ref="binMapCanvas" width="800" height="800"
             style="width:800px;height:800px;border:1px solid #eee;flex-shrink:0"></canvas>
           <div ref="binMapTooltipEl" class="bin-tooltip" style="display:none"></div>
+          <div ref="binCoordTooltipEl" class="bin-tooltip" style="display:none"></div>
           <div class="bin-legend">
             <div :class="['bin-icon', { selected: selectedBin === null && !isTransferFilterActive }]"
-              @click="clearDetailFilter(); selectedBin = null; renderBinMap()">
+              @click="clearLocatedCoord(false); clearDetailFilter(); selectedBin = null; renderBinMap()">
               <span class="bin-dot" style="background:#aaa"></span>
               <span>ALL</span>
+            </div>
+            <div v-if="inkRuleActive"
+              :class="['bin-icon', 'ink-legend-item', { selected: selectedBin === INK_FAIL_BIN && !isTransferFilterActive }]"
+              @click="toggleBinHighlight(INK_FAIL_BIN)">
+              <span class="bin-dot" :style="{ background: INK_FAIL_COLOR }"></span>
+              <span>Bin60_inkfail({{ inkFailCount }})</span>
             </div>
             <div v-for="b in failBins" :key="b.bin_number"
               :class="['bin-icon', { selected: selectedBin === b.bin_number && !isTransferFilterActive }]"
@@ -404,7 +461,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import api from '@/api'
@@ -423,6 +480,11 @@ const openParamAnalysis = () => {
 
 const binMapCanvas = ref<HTMLCanvasElement>()
 const binMapTooltipEl = ref<HTMLDivElement | null>(null)
+const binCoordTooltipEl = ref<HTMLDivElement | null>(null)
+const mapCoordX = ref<string | number>('')
+const mapCoordY = ref<string | number>('')
+const mapCoordError = ref('')
+const locatedCoord = ref<{ x: number; y: number } | null>(null)
 const yieldPlotCanvas = ref<HTMLCanvasElement>()
 const failBinChartRef = ref<HTMLElement>()
 const binDetailCanvas = ref<HTMLCanvasElement>()
@@ -440,7 +502,13 @@ let binMapDies: {
   site: number
   transferInfo?: any
   isBackground?: boolean
+  isInkFail?: boolean
+  originalBin?: number
+  inkRules?: string[]
 }[] = []
+
+const INK_FAIL_BIN = 60
+const INK_FAIL_COLOR = '#9c36b5'
 
 const lotInfo = ref<any>(null)
 const binData = ref<any>({ bins: [], sites: [], all_sites: [] })
@@ -457,6 +525,47 @@ const binDetailName = ref('')
 const mapCache = ref<any[]>([])
 const uploadModalVisible = ref(false)
 const pastedText = ref('')
+
+// Ink 规则状态（默认关闭，不含 Ink）
+const availableInkRules = ref<any[]>([])
+const selectedInkRuleId = ref<string>('chipmore')
+const inkRuleActive = ref<boolean>(false)
+const inkLoading = ref<boolean>(false)
+const inkPreviewData = ref<any>(null)
+
+const inkFailCount = computed(() => {
+  if (!inkRuleActive.value || !inkPreviewData.value) return 0
+  return Number(inkPreviewData.value.ink_fail_count ?? 0)
+})
+
+const activeInkRuleLabel = computed(() => {
+  const found = availableInkRules.value.find((r: any) => r.rule_id === selectedInkRuleId.value)
+  return found?.name || inkPreviewData.value?.rule_name || selectedInkRuleId.value || 'Chipmore'
+})
+
+const inkedCoordMap = computed(() => {
+  const map = new Map<string, { original_bin: number; rules: string[] }>()
+  if (!inkRuleActive.value || !inkPreviewData.value?.inked_coords) return map
+  for (const item of inkPreviewData.value.inked_coords) {
+    map.set(`${item.x},${item.y}`, {
+      original_bin: item.original_bin,
+      rules: item.rules || [],
+    })
+  }
+  return map
+})
+
+const inkBreakdownText = computed(() => {
+  if (!inkRuleActive.value || !inkPreviewData.value) return ''
+  const breakdown = inkPreviewData.value.rule_breakdown || {}
+  const activeParts = Object.entries(breakdown)
+    .filter(([, cnt]) => Number(cnt) > 0)
+    .map(([name, cnt]) => `${name}: ${cnt}`)
+  if (activeParts.length === 0) {
+    return `${activeInkRuleLabel.value} 规则：当前晶圆无命中`
+  }
+  return `${activeInkRuleLabel.value} 规则 (${activeParts.join(' / ')})`
+})
 
 const options = ref({
   data_range: 'final',
@@ -537,6 +646,7 @@ const FAIL_COLORS = [
 
 
 function getBinColor(binNum: number): string {
+  if (binNum === INK_FAIL_BIN && inkRuleActive.value) return INK_FAIL_COLOR
   if (isPassBin(binNum)) return '#69db7c'
   if (!BIN_COLORS[binNum]) {
     const idx = Object.keys(BIN_COLORS).length % FAIL_COLORS.length
@@ -643,6 +753,11 @@ function getTotalPass() {
   return binData.value.bins
     .filter((b: any) => isPassBin(b.bin_number))
     .reduce((sum: number, b: any) => sum + b.all_site_count, 0)
+}
+function getEffectiveTotalPass() {
+  const basePass = getTotalPass()
+  if (!inkRuleActive.value) return basePass
+  return Math.max(0, basePass - inkFailCount.value)
 }
 function getTotalFail() {
   return binData.value.bins
@@ -820,9 +935,72 @@ async function fetchRetestData() {
 
 
 
+async function fetchInkRules() {
+  try {
+    const res: any = await api.get('/analysis/ink_rules')
+    availableInkRules.value = res?.rules ?? []
+    if (res?.default_rule_id) {
+      selectedInkRuleId.value = res.default_rule_id
+    } else if (availableInkRules.value.length > 0) {
+      selectedInkRuleId.value = availableInkRules.value[0].rule_id
+    }
+  } catch (e) {
+    console.error('Failed to load ink rules', e)
+    availableInkRules.value = [{ rule_id: 'chipmore', name: 'Chipmore', osat: 'Chipmore' }]
+    selectedInkRuleId.value = 'chipmore'
+  }
+}
+
+async function fetchInkPreview() {
+  if (!hasCoords.value || !selectedInkRuleId.value) return
+  inkLoading.value = true
+  try {
+    const res: any = await api.get(`/analysis/lot/${lotId.value}/ink_preview`, {
+      params: {
+        rule_id: selectedInkRuleId.value,
+        data_range: options.value.data_range,
+      }
+    })
+    inkPreviewData.value = res
+  } catch (e) {
+    console.error('Failed to evaluate ink rule', e)
+    inkPreviewData.value = null
+    inkRuleActive.value = false
+    alert('Ink 规则计算失败，请检查数据或后台服务！')
+  } finally {
+    inkLoading.value = false
+  }
+}
+
+async function toggleInkRule() {
+  if (inkRuleActive.value) {
+    inkRuleActive.value = false
+    if (selectedBin.value === INK_FAIL_BIN) {
+      selectedBin.value = null
+    }
+    renderBinMap()
+    return
+  }
+  await fetchInkPreview()
+  if (inkPreviewData.value) {
+    inkRuleActive.value = true
+    renderBinMap()
+  }
+}
+
+async function onInkRuleSelectionChange() {
+  if (inkRuleActive.value) {
+    await fetchInkPreview()
+    renderBinMap()
+  }
+}
+
 async function refreshAll() {
   await fetchBinData()
   await fetchMapData()
+  if (inkRuleActive.value) {
+    await fetchInkPreview()
+  }
   renderBinMap()
   if (options.value.show_yield_plot) renderYieldPlot()
   if (options.value.show_fail_bin) renderFailBinChart()
@@ -860,6 +1038,24 @@ function renderBinMap() {
     data = data.filter((d: any) => customSelectedSites.value.includes(d.site))
   }
 
+  // 若开启 Ink 规则，则将命中的 Pass Die 映射为 Bin60 (bin60_inkfail)
+  if (inkRuleActive.value && inkedCoordMap.value.size > 0) {
+    const inkMap = inkedCoordMap.value
+    data = data.map((d: any) => {
+      const inkInfo = inkMap.get(`${d.x},${d.y}`)
+      if (inkInfo) {
+        return {
+          ...d,
+          bin: INK_FAIL_BIN,
+          isInkFail: true,
+          originalBin: inkInfo.original_bin,
+          inkRules: inkInfo.rules,
+        }
+      }
+      return d
+    })
+  }
+
   // 绑定鼠标事件（只绑定一次）
   if (!(canvas as any)._binMapBound) {
     canvas.onmousemove = onBinMapMouseMove
@@ -872,9 +1068,124 @@ function renderBinMap() {
     for (const item of filteredRetestDetails.value) {
       transferMap.set(`${item.x},${item.y}`, item)
     }
-    drawBinMap(canvas, data, null, undefined, transferMap)
+    drawBinMap(canvas, data, null, undefined, transferMap, locatedCoord.value)
   } else {
-    drawBinMap(canvas, data, selectedBin.value)
+    drawBinMap(canvas, data, selectedBin.value, undefined, undefined, locatedCoord.value)
+  }
+  syncBinCoordTooltip()
+}
+
+function clearLocatedCoord(rerender = false) {
+  locatedCoord.value = null
+  mapCoordError.value = ''
+  if (binCoordTooltipEl.value) {
+    binCoordTooltipEl.value.style.display = 'none'
+  }
+  if (rerender) {
+    renderBinMap()
+  }
+}
+
+function locateBinDie() {
+  const rawX = String(mapCoordX.value).trim()
+  const rawY = String(mapCoordY.value).trim()
+
+  if (rawX === '' || rawY === '') {
+    clearLocatedCoord(true)
+    return
+  }
+
+  const dieX = Number(rawX)
+  const dieY = Number(rawY)
+  if (!Number.isFinite(dieX) || !Number.isFinite(dieY)) {
+    mapCoordError.value = '无此坐标'
+    if (binCoordTooltipEl.value) binCoordTooltipEl.value.style.display = 'none'
+    if (locatedCoord.value) {
+      locatedCoord.value = null
+      renderBinMap()
+    }
+    return
+  }
+
+  // If a legend Bin filter hides the target die, clear the filter and re-check across all dies
+  if (selectedBin.value !== null && !binMapDies.some(d => d.x === dieX && d.y === dieY)) {
+    selectedBin.value = null
+    renderBinMap()
+  }
+
+  const matchedDie = binMapDies.find(d => d.x === dieX && d.y === dieY)
+  if (!matchedDie) {
+    mapCoordError.value = `无此坐标 (${dieX}, ${dieY})`
+    if (binCoordTooltipEl.value) binCoordTooltipEl.value.style.display = 'none'
+    if (locatedCoord.value) {
+      locatedCoord.value = null
+      renderBinMap()
+    }
+    return
+  }
+
+  mapCoordError.value = ''
+  locatedCoord.value = { x: dieX, y: dieY }
+  renderBinMap()
+}
+
+function buildBinDieTooltipHtml(found: typeof binMapDies[number]): string {
+  if (found.transferInfo) {
+    return `
+      <div style="font-weight:600;margin-bottom:4px;color:#40a9ff;border-bottom:1px solid rgba(255,255,255,0.25);padding-bottom:3px">
+        📍 转移坐标 (${found.x}, ${found.y})
+      </div>
+      <div style="margin:2px 0"><b>末次Bin:</b> Bin${found.transferInfo.last_bin} (Site ${found.transferInfo.last_site})</div>
+      <div style="margin:2px 0"><b>首次Bin:</b> Bin${found.transferInfo.first_bin} (Site ${found.transferInfo.first_site})</div>
+      <div style="margin:2px 0"><b>复测次数:</b> ${found.transferInfo.retest_count}</div>
+      <div style="margin:2px 0"><b>Site切换:</b> ${found.transferInfo.site_changed ? '是' : '否'}</div>
+    `
+  }
+  if (found.isBackground) {
+    return `<div>X: ${found.x}, Y: ${found.y}</div><div style="color:#aaa;font-size:11px;">(非当前高亮转移Die)</div>`
+  }
+  if (found.isInkFail) {
+    const rulesStr = (found.inkRules && found.inkRules.length > 0) ? found.inkRules.join(', ') : activeInkRuleLabel.value
+    return `
+      <div style="font-weight:600;color:#e599f7;margin-bottom:3px;">🎯 Bin60_inkfail (Ink)</div>
+      <div>X: ${found.x}, Y: ${found.y}</div>
+      <div>原始 Bin: Bin${found.originalBin} → Bin${INK_FAIL_BIN}</div>
+      <div>Site: ${found.site}</div>
+      <div style="font-size:11px;color:#ffd43b;margin-top:2px;">命中: ${rulesStr}</div>
+    `
+  }
+  return `<div>X: ${found.x}, Y: ${found.y}</div><div>Bin: ${found.bin}</div><div>Site: ${found.site}</div>`
+}
+
+function syncBinCoordTooltip() {
+  const canvas = binMapCanvas.value
+  const tooltipEl = binCoordTooltipEl.value
+  const coord = locatedCoord.value
+  if (!tooltipEl) return
+  if (!canvas || !coord) {
+    tooltipEl.style.display = 'none'
+    return
+  }
+
+  const die = binMapDies.find(d => d.x === coord.x && d.y === coord.y)
+  if (die) {
+    const rect = canvas.getBoundingClientRect()
+    const scaleX = rect.width / canvas.width
+    const scaleY = rect.height / canvas.height
+    const centerX = (die.px + die.width / 2) * scaleX
+    const centerY = (die.py + die.height / 2) * scaleY
+    tooltipEl.innerHTML = buildBinDieTooltipHtml(die)
+    tooltipEl.style.display = 'block'
+    const tipW = tooltipEl.offsetWidth || 120
+    const tipH = tooltipEl.offsetHeight || 60
+    let tipX = centerX + 14
+    let tipY = centerY + 14
+    if (tipX + tipW > rect.width - 6) tipX = Math.max(6, centerX - tipW - 14)
+    if (tipY + tipH > rect.height - 6) tipY = Math.max(6, centerY - tipH - 14)
+    tooltipEl.style.left = tipX + 'px'
+    tooltipEl.style.top = tipY + 'px'
+  } else {
+    tooltipEl.style.display = 'none'
   }
 }
 
@@ -892,7 +1203,8 @@ function drawBinMap(
   data: any[],
   highlightBin: number | null,
   singleBin?: number,
-  transferMap?: Map<string, any>
+  transferMap?: Map<string, any>,
+  spotlightCoord?: { x: number; y: number } | null
 ) {
   const ctx = canvas.getContext('2d')
   if (!ctx || !data.length) return
@@ -986,8 +1298,24 @@ function drawBinMap(
     !coordSet.has(`${rx-1},${ry}`) || !coordSet.has(`${rx+1},${ry}`) ||
     !coordSet.has(`${rx},${ry-1}`) || !coordSet.has(`${rx},${ry+1}`)
 
-  // 记录die位置供hover检测
-  binMapDies = []
+  // 记录die位置供hover检测与聚光灯高亮
+  const isMainCanvas = canvas === binMapCanvas.value
+  const drawItems: {
+    d: any
+    px: number
+    py: number
+    drawW: number
+    drawH: number
+    color: string
+    isTransferDie: boolean
+    currentDieTransferInfo: any
+  }[] = []
+  let locatedItem: typeof drawItems[number] | null = null
+
+  if (isMainCanvas) {
+    binMapDies = []
+  }
+
   rotated.forEach(d => {
     const px = offsetX + (d.rx - rMinX) * dieW
     const py = offsetY + (d.ry - rMinY) * dieH
@@ -1019,10 +1347,37 @@ function drawBinMap(
       color = getBinColor(d.bin)
     }
 
-    ctx.fillStyle = color
-    // 绘制 Die，留出极小的间隙以区分
     const drawW = Math.max(0.5, dieW - 0.2)
     const drawH = Math.max(0.5, dieH - 0.2)
+
+    const item = { d, px, py, drawW, drawH, color, isTransferDie, currentDieTransferInfo }
+    drawItems.push(item)
+    if (spotlightCoord && d.x === spotlightCoord.x && d.y === spotlightCoord.y) {
+      locatedItem = item
+    }
+
+    if (isMainCanvas) {
+      binMapDies.push({
+        px,
+        py,
+        width: dieW,
+        height: dieH,
+        x: d.x,
+        y: d.y,
+        bin: isTransferDie ? currentDieTransferInfo.last_bin : d.bin,
+        site: isTransferDie ? (currentDieTransferInfo.last_site ?? d.site) : d.site,
+        transferInfo: currentDieTransferInfo,
+        isBackground: Boolean(transferMap && transferMap.size > 0 && !isTransferDie),
+        isInkFail: Boolean(d.isInkFail),
+        originalBin: d.originalBin,
+        inkRules: d.inkRules,
+      })
+    }
+  })
+
+  const drawSingleDie = (item: typeof drawItems[number]) => {
+    const { d, px, py, drawW, drawH, color, isTransferDie } = item
+    ctx.fillStyle = color
     ctx.fillRect(px, py, drawW, drawH)
 
     if (isTransferDie) {
@@ -1038,21 +1393,42 @@ function drawBinMap(
       ctx.fillRect(cx - thick / 2, cy - arm, thick, arm * 2)
       ctx.fillRect(cx - arm, cy - thick / 2, arm * 2, thick)
     }
+  }
 
-    // 记录位置用于hover检测
-    binMapDies.push({
-      px,
-      py,
-      width: dieW,
-      height: dieH,
-      x: d.x,
-      y: d.y,
-      bin: isTransferDie ? currentDieTransferInfo.last_bin : d.bin,
-      site: isTransferDie ? (currentDieTransferInfo.last_site ?? d.site) : d.site,
-      transferInfo: currentDieTransferInfo,
-      isBackground: Boolean(transferMap && transferMap.size > 0 && !isTransferDie)
-    })
+  // 聚光灯模式（与参数页面 Wafer Map 风格一致）：压暗其余 Die，仅目标 Die 全亮 + 白/红双色加粗边框
+  const hasSpotlight = locatedItem !== null
+  if (hasSpotlight) {
+    ctx.save()
+    ctx.globalAlpha = 0.25
+  }
+  drawItems.forEach(item => {
+    if (hasSpotlight && item === locatedItem) return
+    drawSingleDie(item)
   })
+  if (hasSpotlight) {
+    ctx.restore()
+  }
+
+  if (locatedItem) {
+    const ld = locatedItem as typeof drawItems[number]
+    drawSingleDie(ld)
+
+    const cx = ld.px + dieW / 2
+    const cy = ld.py + dieH / 2
+    const boxW = Math.max(dieW + 4, 10)
+    const boxH = Math.max(dieH + 4, 10)
+    const bx = cx - boxW / 2
+    const by = cy - boxH / 2
+
+    ctx.save()
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 4
+    ctx.strokeRect(bx, by, boxW, boxH)
+    ctx.strokeStyle = '#ff1f1f'
+    ctx.lineWidth = 2
+    ctx.strokeRect(bx, by, boxW, boxH)
+    ctx.restore()
+  }
 
   // 坐标标注
   ctx.fillStyle = '#999'
@@ -1095,21 +1471,12 @@ function onBinMapMouseMove(evt: MouseEvent) {
   }
 
   if (found) {
-    if (found.transferInfo) {
-      tooltipEl.innerHTML = `
-        <div style="font-weight:600;margin-bottom:4px;color:#40a9ff;border-bottom:1px solid rgba(255,255,255,0.25);padding-bottom:3px">
-          📍 转移坐标 (${found.x}, ${found.y})
-        </div>
-        <div style="margin:2px 0"><b>末次Bin:</b> Bin${found.transferInfo.last_bin} (Site ${found.transferInfo.last_site})</div>
-        <div style="margin:2px 0"><b>首次Bin:</b> Bin${found.transferInfo.first_bin} (Site ${found.transferInfo.first_site})</div>
-        <div style="margin:2px 0"><b>复测次数:</b> ${found.transferInfo.retest_count}</div>
-        <div style="margin:2px 0"><b>Site切换:</b> ${found.transferInfo.site_changed ? '是' : '否'}</div>
-      `
-    } else if (found.isBackground) {
-      tooltipEl.innerHTML = `<div>X: ${found.x}, Y: ${found.y}</div><div style="color:#aaa;font-size:11px;">(非当前高亮转移Die)</div>`
-    } else {
-      tooltipEl.innerHTML = `<div>X: ${found.x}, Y: ${found.y}</div><div>Bin: ${found.bin}</div><div>Site: ${found.site}</div>`
+    // 悬停在当前已定位高亮的 Die 上时隐藏 hover 浮窗，避免与固定浮窗重叠
+    if (locatedCoord.value && found.x === locatedCoord.value.x && found.y === locatedCoord.value.y) {
+      tooltipEl.style.display = 'none'
+      return
     }
+    tooltipEl.innerHTML = buildBinDieTooltipHtml(found)
     tooltipEl.style.display = 'block'
     tooltipEl.style.left = (evt.offsetX + 14) + 'px'
     tooltipEl.style.top = (evt.offsetY + 14) + 'px'
@@ -1284,6 +1651,7 @@ function renderFailBinChart() {
 }
 
 function toggleBinHighlight(binNum: number) {
+  clearLocatedCoord(false)
   if (isTransferFilterActive.value) {
     clearDetailFilter()
   }
@@ -1482,10 +1850,10 @@ async function handleExport() {
     }
   })
 
-  // 写 Summary 行 (Passes, Fails, Sum)
+  // 写 Summary 行 (Passes, Fails, [ink_fail], Sum)
   const passRowData: any[] = ['Passes', '', ...sites.map(s => getSitePass(s))]
   if (showAllSiteColumn.value) {
-    passRowData.push(getTotalPass(), (getTotalAll() > 0 ? (getTotalPass() / getTotalAll() * 100).toFixed(2) + '%' : '-'))
+    passRowData.push(getEffectiveTotalPass(), (getTotalAll() > 0 ? (getEffectiveTotalPass() / getTotalAll() * 100).toFixed(2) + '%' : '-'))
   }
   passRowData.push('')
   const passRow = sheet.addRow(passRowData)
@@ -1498,6 +1866,17 @@ async function handleExport() {
   failRowData.push('')
   const failRow = sheet.addRow(failRowData)
   failRow.font = { bold: true }
+
+  if (inkRuleActive.value) {
+    const inkRowData: any[] = ['ink_fail', 'Bin60', ...sites.map(() => '-')]
+    if (showAllSiteColumn.value) {
+      inkRowData.push(inkFailCount.value, (getTotalAll() > 0 ? (inkFailCount.value / getTotalAll() * 100).toFixed(2) + '%' : '-'))
+    }
+    inkRowData.push(inkBreakdownText.value)
+    const inkRow = sheet.addRow(inkRowData)
+    inkRow.font = { bold: true, color: { argb: 'FF722ED1' } }
+    inkRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9F0FF' } }
+  }
   
   const sumRowData: any[] = ['Sum', '', ...sites.map(s => getSiteTotal(s))]
   if (showAllSiteColumn.value) {
@@ -1552,6 +1931,17 @@ async function handleExport() {
       ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
 
+      if (inkRuleActive.value) {
+        ctx.beginPath()
+        ctx.arc(startX + 6, startY, 5, 0, 2 * Math.PI)
+        ctx.fillStyle = INK_FAIL_COLOR
+        ctx.fill()
+
+        ctx.fillStyle = '#722ed1'
+        ctx.fillText(`Bin60_inkfail(${inkFailCount.value})`, startX + 16, startY)
+        startY += 24
+      }
+
       visibleBins.forEach((b: any) => {
         const currentCount = sites.reduce((sum, s) => sum + (b.sites[`site${s}`]?.count ?? 0), 0)
         const color = getBinColor(b.bin_number)
@@ -1596,13 +1986,29 @@ async function handleExport() {
   saveAs(blob, filename)
 }
 
+function handleDocumentClick() {
+  if (locatedCoord.value) {
+    clearLocatedCoord(true)
+  } else if (mapCoordError.value) {
+    mapCoordError.value = ''
+  }
+}
+
 onMounted(async () => {
-  await fetchLotInfo()
-  await fetchPassBins()
+  document.addEventListener('click', handleDocumentClick)
+  await Promise.all([
+    fetchLotInfo(),
+    fetchPassBins(),
+    fetchInkRules(),
+  ])
   await fetchBinData()
   await fetchMapData()
   await nextTick()
   renderBinMap()
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick)
 })
 </script>
 
@@ -1672,6 +2078,179 @@ onMounted(async () => {
 }
 .export-btn:hover {
   background: #73d13d;
+}
+
+.ink-control-group {
+  background: #f9f0ff;
+  border: 1px solid #d3adf7;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.ink-rule-select {
+  font-size: 12px;
+  padding: 3px 8px;
+  border: 1px solid #d3adf7;
+  border-radius: 4px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+.ink-toggle-btn {
+  background: #fff;
+  color: #722ed1;
+  border: 1px solid #722ed1;
+  border-radius: 4px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.ink-toggle-btn:hover:not(:disabled) {
+  background: #efdbff;
+}
+.ink-toggle-btn.active {
+  background: #722ed1;
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(114, 46, 209, 0.35);
+}
+.ink-toggle-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bin-table .ink-fail-row {
+  background: #f9f0ff;
+  color: #531dab;
+}
+.bin-table .ink-fail-row td:first-child {
+  background: #f9f0ff;
+  color: #531dab;
+}
+.ink-bin-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 10px;
+  border-radius: 3px;
+  background: #efdbff;
+  color: #722ed1;
+  font-weight: 600;
+}
+.ink-site-empty {
+  color: #bfbfbf;
+}
+.ink-fail-value {
+  color: #722ed1;
+  font-weight: 600;
+}
+.ink-fail-comment {
+  text-align: left !important;
+  font-size: 11px;
+  color: #722ed1;
+  font-weight: 400;
+}
+
+.map-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.map-ink-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f5f5f5;
+  color: #666;
+  border: 1px solid #d9d9d9;
+}
+.map-ink-badge.active {
+  background: #f9f0ff;
+  color: #722ed1;
+  border-color: #d3adf7;
+}
+.ink-legend-item {
+  border-bottom: 1px dashed #e8d5f7;
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+  color: #531dab;
+  font-weight: 600;
+}
+
+.wafer-coord-panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.wafer-coord-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-size: 12px;
+  color: #333;
+}
+
+.wafer-coord-box label {
+  font-weight: 600;
+  color: #555;
+  user-select: none;
+}
+
+.wafer-coord-input {
+  width: 54px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  font-size: 12px;
+  outline: none;
+}
+
+.wafer-coord-input:focus {
+  border-color: #1890ff;
+}
+
+.wafer-coord-btn {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #1890ff;
+  border-radius: 3px;
+  background: #1890ff;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  line-height: 20px;
+}
+
+.wafer-coord-btn:hover {
+  background: #40a9ff;
+  border-color: #40a9ff;
+}
+
+.wafer-coord-error {
+  padding: 4px 8px;
+  background: #fff2f0;
+  border: 1px solid #ffccc7;
+  border-radius: 4px;
+  color: #cf1322;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .bin-table-area {

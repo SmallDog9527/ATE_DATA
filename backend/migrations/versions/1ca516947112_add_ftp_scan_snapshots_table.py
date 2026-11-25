@@ -42,12 +42,16 @@ def upgrade() -> None:
             scan_date DATE NOT NULL,
             osat_id INTEGER NOT NULL,
             success_count INTEGER DEFAULT 0 NOT NULL,
+            data_success_count INTEGER DEFAULT 0 NOT NULL,
+            summary_success_count INTEGER DEFAULT 0 NOT NULL,
             failed_count INTEGER DEFAULT 0 NOT NULL,
             scanned_count INTEGER DEFAULT 0 NOT NULL,
             last_scan_time TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
             FOREIGN KEY (osat_id) REFERENCES osat_configs (id) ON DELETE CASCADE
         );
     """)
+    op.execute("ALTER TABLE ftp_scan_snapshots ADD COLUMN IF NOT EXISTS data_success_count INTEGER DEFAULT 0 NOT NULL")
+    op.execute("ALTER TABLE ftp_scan_snapshots ADD COLUMN IF NOT EXISTS summary_success_count INTEGER DEFAULT 0 NOT NULL")
     op.execute("CREATE INDEX IF NOT EXISTS ix_ftp_scan_snapshots_id ON ftp_scan_snapshots (id)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_ftp_scan_snapshots_scan_date ON ftp_scan_snapshots (scan_date)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_ftp_scan_snapshots_osat_id ON ftp_scan_snapshots (osat_id)")

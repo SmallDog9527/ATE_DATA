@@ -1,0 +1,12 @@
+{
+  "id": "evolution-source",
+  "name": "Evolution Source",
+  "description": "自进化采集：扫描 dsh 会话日志统计重复操作、记录教训、自动生成技能",
+  "version": "1.0.0",
+  "kind": "extension",
+  "contracts": {
+    "tools": [
+      "evolution_scan"
+    ]
+  }
+}

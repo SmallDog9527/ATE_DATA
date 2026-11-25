@@ -25,6 +25,8 @@ class LotResponse(BaseModel):
     beginning_time: Optional[datetime]
     ending_time: Optional[datetime]
     finish_date: Optional[datetime]
+    total_testing_time: Optional[float] = None
+    idle_time: Optional[float] = None
     data_source: Optional[str]
     item_count: Optional[int]
     user_id: Optional[int] = None

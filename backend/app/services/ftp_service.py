@@ -1013,6 +1013,8 @@ def process_one_file(db, osat, remote_path: str, admin_user_id: int) -> dict:
                     'beginning_time': meta_result.beginning_time,
                     'ending_time': meta_result.ending_time,
                     'test_date': meta_result.test_date,
+                    'total_testing_time': meta_result.total_testing_time,
+                    'idle_time': meta_result.idle_time,
                     'die_count': compute_final_die_count(meta_result),
                 }
             except Exception:
@@ -1035,6 +1037,8 @@ def process_one_file(db, osat, remote_path: str, admin_user_id: int) -> dict:
                 wafer_id=meta.get('wafer_id'),
                 handler=meta.get('handler'),
                 data_type=_detect_osat_data_type(osat, save_name, meta.get('test_stage')),
+                total_testing_time=meta.get('total_testing_time'),
+                idle_time=meta.get('idle_time'),
                 ftp_path=remote_path,
             )
 
@@ -2212,6 +2216,8 @@ def _do_parse_internal(log_id: int, osat_id: int, remote_path: str,
                     'beginning_time': meta_result.beginning_time,
                     'ending_time': meta_result.ending_time,
                     'test_date': meta_result.test_date,
+                    'total_testing_time': meta_result.total_testing_time,
+                    'idle_time': meta_result.idle_time,
                 }
             except Exception:
                 meta = {}
@@ -2240,6 +2246,8 @@ def _do_parse_internal(log_id: int, osat_id: int, remote_path: str,
                 wafer_id=meta.get('wafer_id'),
                 handler=meta.get('handler'),
                 data_type=final_data_type,
+                total_testing_time=meta.get('total_testing_time'),
+                idle_time=meta.get('idle_time'),
                 ftp_path=remote_path,
             )
 

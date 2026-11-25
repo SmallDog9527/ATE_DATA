@@ -22,5 +22,6 @@ from app.models.mp_yield_syl import MpYieldSylSession
 from app.models.user_log import UserLog
 from app.models.osat_device_mapping import OsatDeviceMapping
 
-
 from app.models.ft_yield_syl import FtYieldSylSession
+from app.models.ai_config import AiProviderConfig, AiSystemSetting
+from app.models.vpn_config import AntiVpnSetting, VpnNode

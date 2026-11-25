@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "version": "1.0.5",
+  "fileName": "ChipAgent-Env-1.0.5.zip",
+  "relativePath": "env\\ChipAgent-Env-1.0.5.zip",
+  "sha256": "3939464e275500041c749176dd14deb06d675d42ae76b1105e79611a9504c08d",
+  "size": 691595921,
+  "_note": "Node 侧运行环境（Node 运行时 / pnpm 本体 / 两棵依赖树）。安装时由 tools\\bootstrap.ps1 从更新源(NAS)按 relativePath 取用；也可手工放到安装包同目录的 env\\ 子目录。sha256 必须匹配，否则拒绝使用。"
+}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <title>芯片 Agent</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+      }
+      html.light, html.light body {
+        background-color: #ffffff !important;
+        color: #000000;
+      }
+      html.dark, html.dark body {
+        background-color: #1a1a1a !important;
+        color: #ffffff;
+      }
+    </style>
+    <script>
+      (function() {
+        const isInIframe = window.self !== window.top;
+        function applyThemeToDOM(theme) {
+          document.documentElement.classList.remove('light', 'dark');
+          document.documentElement.classList.add(theme);
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+        if (isInIframe) {
+          window.addEventListener('message', function(event) {
+            if (event.data && typeof event.data.theme === 'string') {
+              if (event.data.theme === 'light' || event.data.theme === 'dark') {
+                applyThemeToDOM(event.data.theme);
+              }
+            }
+          });
+        } else {
+          applyThemeToDOM('light');
+        }
+      })();
+    </script>
+    <!-- 生产兼容层（frontend-src/public/chipagent-runtime.js）：只剩 /api RPC 的供应商凭据守卫。
+         「检查更新」入口已搬成 src/components/UpdaterDock.tsx，标签文案修正已搬回 settings.tsx。
+         必须排在模块脚本之前（同为 defer 时按文档顺序执行），放在 public/ 才会随 vite build 产出。
+         改动该文件请递增 ?v=（浏览器会缓存）。 -->
+    <script src="/chipagent-runtime.js?v=10" defer></script>
+    <script type="module" crossorigin src="/assets/index-Dksh1q2d.js?v=7"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-D8jffizx.css">
+  </head>
+  <body>
+    <div id="root"></div>
+
+  </body>
+</html>

@@ -1,0 +1,209 @@
+# ChipAgent web 版 patch 层：在 dsh web profile 基础上 patch halo provider + MCP chipagent
+# 不重写，只 patch 需要改的条目
+
+# 1. llm-pi-ai: 加 halo provider（web profile 自带这个插件但没配 halo）
+- id: llm-pi-ai
+  config:
+    providers:
+      halo:
+        displayName: Halo 公司API
+        api: openai-completions
+        baseURL: !!js process.env.CHIP_LLM_BASE_URL || 'http://aistudio.halomicro.com/v1'
+        apiKeyEnv: HALO_API_KEY
+        compat:
+          supportsDeveloperRole: false
+        models:
+          - id: glm-5.2
+            contextWindow: 205000
+            maxTokens: 32000
+            input: [text]
+            reasoningEfforts:
+              off: null
+              minimal: minimal
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
+              max: max
+          - id: Qwen36-35B-A3B
+            contextWindow: 128000
+            maxTokens: 16000
+            input: [text, image]
+            reasoningEfforts:
+              off: null
+              minimal: minimal
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
+              max: max
+          - id: Qwen38-Flash-Next
+            contextWindow: 128000
+            maxTokens: 16000
+            input: [text, image]
+            reasoningEfforts:
+              off: null
+              minimal: minimal
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
+              max: max
+          - id: deepseek-v4-flash
+            contextWindow: 128000
+            maxTokens: 16000
+            input: [text]
+            reasoningEfforts:
+              off: null
+              minimal: minimal
+              low: low
+              medium: medium
+              high: high
+              xhigh: xhigh
+              max: max
+        defaultContextWindow: 205000
+        streamIdleTimeoutMs: 120000
+
+# 2. agent-default-model: 默认用 halo glm-5.2
+- id: agent-default-model
+  config:
+    provider: halo
+    model: !!js process.env.CHIP_LLM_MODEL || 'glm-5.2'
+
+# 3. agent: 设 persona（名字由设置页 agent_name 经 chipagent-config 插件注入）
+- id: agent
+  config:
+    persona: !!js process.env.DSH_SYSTEM_PROMPT ?? '你是一名专业的芯片测试工程师助手。'
+
+# 4. session-persistence-jsonl: 用ChipAgent的 session 目录，compression none（跟 jsonrpc 版一致）
+- id: session-persistence-jsonl
+  config:
+    root: !!js process.env.DSH_SESSION_ROOT ?? './.sessions'
+    compression: 'none'
+
+# 5. 新增 entries：MCP 桥（stdio，dsh 拉起进程）——web profile 基础层没有这些 entry，
+#    必须用 insert: 语法追加（直接写 id 会报 "entry not found" 被跳过）
+- insert:
+    # ChipAgent业务工具桥
+    - id: mcp-chipagent
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: chipagent
+        transport: stdio
+        command: !!js process.env.CHIP_PYTHON || (process.env.CHIP_HOME || process.cwd() + '/..') + '/backend/python/python.exe'
+        args:
+          - '-X'
+          - 'utf8'
+          - !!js (process.env.CHIP_HOME || process.cwd() + '/..') + '/mcp_server/server.py'
+          - '--stdio'
+        toolCallTimeoutMs: 120000
+    # chipagent-memory 已下线（2026-08-28）：记忆捕获/召回由 memos-local-plugin 接管，
+    # 旧 TS 插件与 Python 桥记忆工具重名双写，且与 MemOS 冲突
+    # ChipAgent配置管理插件（注册 chipagent-config settings namespace）
+    - id: chipagent-config
+      name: '../../../dsh/plugins/chipagent-config/src/index.ts'
+    # ChipAgent自动OCR拦截插件（文本模型自动OCR，多模态模型直传原图）
+    - id: chipagent-ocr
+      name: '../../../dsh/plugins/chipagent-ocr/src/index.ts'
+    # 时间上下文（模型知道当前日期时间）
+    - id: time-context
+      name: '@deepseek-ai/dsh-time-context'
+    # 定时任务/提醒（after/at/fixed-rate，走会话日志持久化）
+    - id: schedule
+      name: '@deepseek-ai/dsh-schedule'
+    # 持久终端（交互式命令、长驻进程）
+    - id: terminal
+      name: '@deepseek-ai/dsh-terminal'
+    - id: terminal-bash
+      name: '@deepseek-ai/dsh-terminal-bash'
+
+# 8. webserver: 固定端口
+- id: webserver
+  config:
+    host: 127.0.0.1
+    port: !!js Number(process.env.CHIP_DSH_PORT || '5174')
+
+# 9. token-meter
+- id: token-meter
+  name: '@deepseek-ai/dsh-token-meter'
+
+# 10. 上下文压缩
+- id: compaction-basic
+  name: '@deepseek-ai/dsh-compaction-basic'
+  config:
+    # 注意：!!js 求值上下文没有 require，阈值通过启动环境注入。
+    # 压缩阈值的动态生效由 chipagent-config 插件在 onChange 时写回本命名空间实现。
+    thresholdRatio: !!js Number(process.env.DSH_COMPRESS_THRESHOLD || '1.0')
+    retainRatio: 0.16
+    maxTokens: 8192
+    compactionRetries: 1
+
+# 11. skill-filesystem: 显式注入路径，让 dsh 发现 home/skills/ 下的技能
+- id: skill-filesystem
+  config:
+    dshHome: !!js process.env.DSH_HOME || process.cwd() + '/../home'
+    agentsHome: !!js process.env.DSH_AGENTS_HOME || process.env.DSH_HOME || process.cwd() + '/../home'
+    bundledSkillDir: ''
+    customSkillDirs:
+      - !!js (process.env.DSH_HOME || process.cwd() + '/../home') + '/skills'
+    watchUsePolling: true
+    watchPollIntervalMs: 2000
+
+# 12. session-query-sqlite: 启用 FTS5 全文搜索（dsh-base 默认 never 禁用）
+- id: session-query-sqlite
+  config:
+    path: !!js (process.env.DSH_HOME || process.cwd() + '/../home') + '/session-search.db'
+    openAt: startup
+
+# 13. mail-source: 邮件读取插件（bundle 自动注册 entry，这里只 patch config）
+- id: mail-source
+  config:
+    enabled: true
+    home: !!js (process.env.CHIP_HOME || 'D:/Chipagent-1.0.3')
+    profileId: default
+    userEmail: ""
+    # 用户身份别名（拼音）：用于识别良率通知正文里"罗工"这种工位指名——点名谁邮件就是谁的
+    userAlias: ""
+    # 日报相关性：用户姓名（发给 LLM 识别"点名罗工/罗春辉"）
+    ownerName: ""
+    # 日报相关性：用户负责的项目/职责说明（自由文本，可空；填了会作为 LLM 判断"与我相关"的优先依据）
+    briefingFocus: ""
+    syncIntervalMs: 60000
+    initialLookbackDays: 365
+    briefingHour: 8
+    p0Keywords:
+      - 停线
+      - 停机
+      - 良率告警
+      - 产线异常
+    p1Keywords:
+      - 测试报告
+      - 良率
+      - 测报
+      - 低良
+      - 工单
+      - 需求
+      - 评审
+      - 批次
+    excludeKeywords:
+      - unsubscribe
+      - 退订
+      - 广告
+      - 推广
+    imapFallback:
+      enabled: false
+      host: ''
+      port: 993
+
+# 14. evolution-source: 自进化采集插件（bundle 自动注册 entry，这里只 patch config）
+#     扫描 dsh 会话日志 → 统计重复操作/记录教训/自动生成技能 → 写 data/evolution/*.json
+#     backend /api/agent/evolution 只读这些 JSON 出给前端
+- id: evolution-source
+  config:
+    enabled: true
+    # 与 mail-source 同款：数据一律落 CHIP_HOME（root）下，sessions 也在 root
+    home: !!js (process.env.CHIP_HOME || 'D:/Chipagent-1.0.3')
+    # 定时扫描间隔（分钟）
+    scanIntervalMinutes: 10
+    # 同一操作模式出现多少次后自动生成技能
+    autoSkillThreshold: 3

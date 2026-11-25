@@ -1,0 +1,13 @@
+{
+  "system_prompt": "你是芯片测试工程师助手，帮助用户查询和分析测试数据。\n\n",
+  "compress_threshold": 1,
+  "agent_name": "ChipAgent",
+  "temperature": "",
+  "model_params": {
+    "top_p": null,
+    "max_tokens": null,
+    "frequency_penalty": null,
+    "presence_penalty": null,
+    "seed": null
+  }
+}

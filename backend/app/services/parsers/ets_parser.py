@@ -606,11 +606,16 @@ def parse_ets(filepath: str, tester: str) -> ParsedData:
 
     df = df.dropna(subset=['SITE_NUM']).reset_index(drop=True)
 
-    has_coords = (
-        x_col is not None and
-        df['X_COORD'].notna().any() and
-        ((df['X_COORD'] != 0) | (df['Y_COORD'] != 0)).any()
+    # Require at least one valid in-range non-zero wafer coordinate (exclude -32768 / (0, 0) sentinels)
+    valid_coord_mask = (
+        df['X_COORD'].notna() &
+        (df['X_COORD'].abs() <= 999) &
+        (
+            (df['X_COORD'] != 0) |
+            (df['Y_COORD'].notna() & (df['Y_COORD'] != 0) & (df['Y_COORD'].abs() <= 999))
+        )
     )
+    has_coords = (x_col is not None and bool(valid_coord_mask.any()))
 
     # ── 8. 测试阶段识别 ───────────────────────────────────────────
     from app.services.parsers.detector import detect_test_stage
