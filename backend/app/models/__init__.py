@@ -1,6 +1,5 @@
 from app.models.user import User
 from app.models.lot import Lot
-from app.models.lot_share import LotShare
 from app.models.bin_summary import BinSummary
 from app.models.test_item import TestItem
 from app.models.product_mapping import ProductMapping
@@ -25,3 +24,4 @@ from app.models.osat_device_mapping import OsatDeviceMapping
 from app.models.ft_yield_syl import FtYieldSylSession
 from app.models.ai_config import AiProviderConfig, AiSystemSetting
 from app.models.vpn_config import AntiVpnSetting, VpnNode
+from app.models.feedback_issue import FeedbackIssue, FeedbackComment

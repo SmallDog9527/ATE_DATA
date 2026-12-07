@@ -110,8 +110,8 @@
                   <span class="expand-arrow">{{ prov.expanded ? '▾' : '▸' }}</span>
                   <span class="provider-name">{{ prov.display_name }}</span>
                   <span class="provider-key-tag">{{ prov.provider_key }}</span>
-                  <span :class="['scope-tag', prov.scope]">
-                    {{ prov.scope === 'personal' ? '🔒 个人专属绑定' : '🏢 公共共享配置' }}
+                  <span v-if="!isAdmin" :class="['scope-tag', prov.scope]">
+                    {{ prov.scope === 'public' ? '公共' : '个人' }}
                   </span>
                   <span v-if="prov.is_default" class="default-tag">★ 当前默认</span>
                   <span :class="['key-status-tag', prov.has_api_key ? 'configured' : 'missing']">
@@ -123,6 +123,24 @@
                 </div>
 
                 <div class="provider-actions" @click.stop>
+                  <div v-if="isAdmin" class="scope-toggle-group" title="归属范围（默认个人，点击切换自动保存）">
+                    <button
+                      type="button"
+                      :class="['scope-toggle-btn', { active: (prov.edit_scope || 'personal') === 'personal' }]"
+                      :disabled="savingProviderId === prov.id"
+                      @click.stop="changeProviderScope(prov, 'personal')"
+                    >
+                      个人
+                    </button>
+                    <button
+                      type="button"
+                      :class="['scope-toggle-btn', 'is-public', { active: prov.edit_scope === 'public' }]"
+                      :disabled="savingProviderId === prov.id"
+                      @click.stop="changeProviderScope(prov, 'public')"
+                    >
+                      公共
+                    </button>
+                  </div>
                   <button
                     v-if="!prov.is_default"
                     class="btn-sm btn-outline"
@@ -173,10 +191,6 @@
                       class="field-input"
                       :placeholder="prov.has_api_key ? prov.api_key_masked : 'sk-... 或内网 API Key'"
                     />
-                    <select v-if="isAdmin" v-model="prov.edit_scope" class="scope-select">
-                      <option value="personal">绑定到我个人账号</option>
-                      <option value="public">保存为公共兜底账号</option>
-                    </select>
                     <button
                       class="btn-primary"
                       @click="saveProviderCard(prov)"
@@ -810,8 +824,8 @@
           <div v-if="isAdmin" class="form-field">
             <label>归属范围</label>
             <select v-model="newProvider.scope" class="field-input">
-              <option value="personal">🔒 仅绑定到我个人账号</option>
-              <option value="public">🏢 作为系统公共共享配置</option>
+              <option value="personal">个人</option>
+              <option value="public">公共</option>
             </select>
           </div>
           <label class="model-checkbox" style="margin-top: 6px;">
@@ -1214,6 +1228,38 @@ function syncChatWorkbenchModels(preferredModels: any[] = [], clearInvalidProvid
   setTimeout(notifyFrames, 3600)
 }
 
+async function changeProviderScope(prov: any, targetScope: 'personal' | 'public') {
+  if (!isAdmin.value) return
+  const prevScope = prov.scope || 'personal'
+  prov.edit_scope = targetScope
+  if (prevScope === targetScope) return
+  savingProviderId.value = prov.id
+  try {
+    const payload: any = {
+      provider_key: prov.provider_key,
+      display_name: prov.display_name,
+      base_url: prov.base_url,
+      models: prov.models || [],
+      is_default: prov.is_default,
+      enabled: prov.enabled,
+      scope: targetScope,
+    }
+    if (prov.edit_api_key && prov.edit_api_key.trim()) {
+      payload.api_key = prov.edit_api_key.trim()
+    }
+    await api.put(`/ai-config/providers/${prov.id}`, payload)
+    prov.scope = targetScope
+    await loadOverview()
+    syncChatWorkbenchModels(prov.models || [], true)
+    showToast(`已将「${prov.display_name}」设为${targetScope === 'public' ? '公共' : '个人'}并自动保存`)
+  } catch (err: any) {
+    prov.edit_scope = prevScope
+    showToast(`切换归属失败：${err}`, 'error')
+  } finally {
+    savingProviderId.value = null
+  }
+}
+
 async function saveProviderCard(prov: any) {
   if (prov.is_default && (!Array.isArray(prov.models) || prov.models.length === 0)) {
     showToast('当前为默认供应商，请至少保留或点选 1 个模型后再保存', 'error')
@@ -1221,7 +1267,7 @@ async function saveProviderCard(prov: any) {
   }
   savingProviderId.value = prov.id
   try {
-    const effectiveScope = isAdmin.value ? (prov.edit_scope || prov.scope) : 'personal'
+    const effectiveScope = isAdmin.value ? (prov.edit_scope || prov.scope || 'personal') : 'personal'
     const payload: any = {
       provider_key: prov.provider_key,
       display_name: prov.display_name,
@@ -1262,7 +1308,7 @@ async function setDefaultProvider(prov: any) {
       models: prov.models || [],
       is_default: true,
       enabled: true,
-      scope: isAdmin.value ? prov.scope : 'personal',
+      scope: isAdmin.value ? (prov.edit_scope || prov.scope || 'personal') : 'personal',
     })
     await loadOverview()
     syncChatWorkbenchModels(prov.models || [], false)
@@ -1407,9 +1453,8 @@ const newProvider = reactive({
 })
 
 function openAddProviderModal() {
-  if (!isAdmin.value) {
-    newProvider.scope = 'personal'
-  }
+  newProvider.scope = 'personal'
+  newProvider.api_key = ''
   showAddProviderModal.value = true
 }
 
@@ -2216,7 +2261,54 @@ onUnmounted(() => {
 
 .provider-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scope-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.scope-toggle-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: all 0.15s ease;
+}
+
+.scope-toggle-btn:hover:not(:disabled):not(.active) {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+.scope-toggle-btn.active {
+  background: #ede9fe;
+  color: #6d28d9;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.scope-toggle-btn.is-public.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.scope-toggle-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .provider-form-grid {

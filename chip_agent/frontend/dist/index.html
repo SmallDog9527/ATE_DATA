@@ -1,6 +1,43 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
   <head>
+    <script>
+      // Polyfill crypto.randomUUID for non-HTTPS LAN origins
+      (function() {
+        if (typeof globalThis === 'undefined') return;
+        var c = globalThis.crypto;
+        if (!c) {
+          c = {};
+          try { Object.defineProperty(globalThis, 'crypto', { value: c, configurable: true, writable: true }); } catch (e) {}
+        }
+        if (typeof c.randomUUID !== 'function') {
+          var fallbackRandomUUID = function randomUUID() {
+            var bytes = new Uint8Array(16);
+            if (typeof c.getRandomValues === 'function') {
+              c.getRandomValues(bytes);
+            } else {
+              for (var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+            }
+            bytes[6] = (bytes[6] & 0x0f) | 0x40;
+            bytes[8] = (bytes[8] & 0x3f) | 0x80;
+            var hex = [];
+            for (var j = 0; j < 16; j++) hex.push(bytes[j].toString(16).padStart(2, '0'));
+            return (
+              hex.slice(0, 4).join('') + '-' +
+              hex.slice(4, 6).join('') + '-' +
+              hex.slice(6, 8).join('') + '-' +
+              hex.slice(8, 10).join('') + '-' +
+              hex.slice(10, 16).join('')
+            );
+          };
+          try {
+            Object.defineProperty(c, 'randomUUID', { value: fallbackRandomUUID, configurable: true, writable: true });
+          } catch (e) {
+            try { c.randomUUID = fallbackRandomUUID; } catch (e2) {}
+          }
+        }
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/logo.png" />

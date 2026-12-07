@@ -15,7 +15,6 @@ from pydantic import BaseModel
 from app.core.database import get_db
 from app.core.config import settings
 from app.models.lot import Lot
-from app.models.lot_share import LotShare
 from app.models.user import User
 from app.schemas.lot import LotResponse, LotListResponse
 from datetime import datetime, timedelta, timezone
@@ -1303,7 +1302,7 @@ def get_mp_yield_overview(
         group_lots: dict = defaultdict(list)
         for lot in lots:
             pname = lot.product_name or "(unknown)"
-            osat = ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name)))
+            osat = ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("Chipex" if lot.osat_name.lower() == "chipex" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))))
             group_lots[(pname, osat)].append(lot)
 
         products = []
@@ -1391,7 +1390,7 @@ def get_mp_yield_overview(
         # ── OSAT aggregation ─────────────────────────────────────────────────
         osat_bin1_totals = defaultdict(int)
         for lot in lots:
-            osat = ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name)))
+            osat = ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("Chipex" if lot.osat_name.lower() == "chipex" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))))
             osat_bin1_totals[osat] += lot.pass_count or 0
 
         osats = [
@@ -1654,7 +1653,7 @@ def get_mp_yield_list(
 
             item = {
                 "id": lot.id,
-                "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))),
+                "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("Chipex" if lot.osat_name.lower() == "chipex" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name)))),
                 "test_start": test_start_str,
                 "test_date": test_date_str,
                 "duration_h": duration_h,
@@ -1973,7 +1972,7 @@ def get_mp_yield_syl_over(
 
             item = {
                 "id": lot.id,
-                "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))),
+                "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("Chipex" if lot.osat_name.lower() == "chipex" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name)))),
                 "test_start": test_start_str,
                 "test_date": test_date_str,
                 "duration_h": duration_h,
@@ -2160,7 +2159,7 @@ def export_mp_yield_excel(
                 ink_loss = round((sbin66_cnt / total_die) * 100.0, 2) if total_die > 0 and sbin66_cnt else 0.0
                 test_yield = round(yield_pct + ink_loss, 2)
                 row = {
-                    "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name))),
+                    "osat_name": ("Chipmore" if not lot.osat_name or lot.osat_name.lower() == "chipmore" else ("Chipex" if lot.osat_name.lower() == "chipex" else ("HTKS" if lot.osat_name.lower() in ("ksht", "htks", "htjs") else ("LBS" if lot.osat_name.lower() == "lbs" else lot.osat_name)))),
                     "product_name": lot.product_name or "",
                     "lot_id": lot.lot_id or "",
                     "wafer_id": lot.wafer_id or "",
@@ -2694,9 +2693,10 @@ def get_lots(
                 osat_names_for_type.append(name)
                 if '_' in name:
                     osat_names_for_type.append(name.split('_')[0])
+            lower_osat_names = [n.lower() for n in osat_names_for_type if n]
             query = query.filter(
-            Lot.osat_name.in_(osat_names_for_type)
-        )
+                func.lower(Lot.osat_name).in_(lower_osat_names)
+            )
 
         if tab_category == 'ENG_DATA':
             query = query.filter(
@@ -3797,9 +3797,13 @@ def get_distinct_osat_names(
         for raw in raw_names:
             base_name = str(raw).split('_')[0].strip()
             if base_name:
-                # Merge HTKS, HTJS, KSHT into HTKS
+                # Merge HTKS, HTJS, KSHT into HTKS and normalize Chipmore/Chipex casing
                 if base_name.upper() in ("HTKS", "HTJS", "KSHT"):
                     base_name = "HTKS"
+                elif base_name.lower() == "chipmore":
+                    base_name = "Chipmore"
+                elif base_name.lower() == "chipex":
+                    base_name = "Chipex"
                 extracted.add(base_name)
 
         # Historical default OSAT names to ensure the list never decreases

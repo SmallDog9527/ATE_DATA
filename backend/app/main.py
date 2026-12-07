@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes import auth, lots, products, analysis, users, shares, reports, programs, specs, tools
+from app.api.routes import auth, lots, products, analysis, users, feedback, reports, programs, specs, tools
 from app.api.routes import settings as settings_router
 from app.api.routes import todo
 
@@ -22,7 +22,7 @@ app.include_router(lots.router,             prefix="/api")
 app.include_router(products.router,         prefix="/api")
 app.include_router(analysis.router,         prefix="/api")
 app.include_router(users.router,            prefix="/api")
-app.include_router(shares.router,           prefix="/api")
+app.include_router(feedback.router,         prefix="/api")
 app.include_router(reports.router,          prefix="/api")
 app.include_router(settings_router.router,  prefix="/api")
 app.include_router(programs.router,         prefix="/api")
@@ -30,11 +30,12 @@ app.include_router(specs.router,            prefix="/api")
 app.include_router(tools.router,            prefix="/api")
 app.include_router(todo.router,             prefix="/api")
 
-from app.api.routes import ft_yield, ai_config, ai_db, vpn
+from app.api.routes import ft_yield, ai_config, ai_db, vpn, token_stats
 app.include_router(ft_yield.router,         prefix="/api")
 app.include_router(ai_config.router,        prefix="/api")
 app.include_router(ai_db.router,            prefix="/api")
 app.include_router(vpn.router,              prefix="/api")
+app.include_router(token_stats.router,      prefix="/api")
 
 
 

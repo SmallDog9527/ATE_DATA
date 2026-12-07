@@ -106,11 +106,5 @@ if 'program_change_extras' in existing_tables:
 else:
     print('[WARN] program_change_extras table not found')
 
-# 6. 创建 lot_shares 表（如果不存在）
-if 'lot_shares' not in existing_tables:
-    Base.metadata.tables['lot_shares'].create(engine)
-    print('[OK] Created table: lot_shares')
-else:
-    print('[SKIP] lot_shares already exists')
 
 print('\nMigration complete!')

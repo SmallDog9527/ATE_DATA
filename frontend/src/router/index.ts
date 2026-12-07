@@ -41,6 +41,8 @@ const router = createRouter({
         { path: 'program-changes/:productName/data/:id', name: 'data-program-param', component: () => import('@/views/PgsParamView.vue'), meta: { title: 'Vite Pgm Param' } },
         { path: 'tools', name: 'tools', component: () => import('@/views/ToolsView.vue'), meta: { title: 'Vite Tools' } },
         { path: 'ai-assistant', name: 'ai-assistant', component: () => import('@/views/AiAssistantView.vue'), meta: { title: 'AI 助手' } },
+        { path: 'token-stats', name: 'token-stats', component: () => import('@/views/TokenStatsView.vue'), meta: { title: 'TOken\u7edf\u8ba1' } },
+        { path: 'antigravity-console', name: 'antigravity-console', component: () => import('@/views/AntigravityConsoleView.vue'), meta: { title: 'Antigravity 控制台' } },
         { path: 'todo', name: 'todo', component: () => import('@/views/TodoListView.vue'), meta: { title: 'To Do List' } },
       ],
     },

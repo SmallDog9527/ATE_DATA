@@ -91,6 +91,8 @@ services:
       - ${HOST_UPLOAD_DIR:-/data/ATE_DATA/uploads}:/app/uploads
       - ${HOST_FTP_DIR:-/data/ATE_DATA/FTP}:/tmp/FTP
       - ./docker/sing-box/config:/app/singbox_config
+      - chipagent_sessions:/app/chipagent_sessions:ro
+      - chipagent_data:/app/chipagent_data:ro
 
   frontend:
     image: node:20-alpine

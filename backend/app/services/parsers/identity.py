@@ -81,10 +81,21 @@ def _filename_tokens(filename: str) -> list[str]:
     return [tok for tok in re.split(r'[_\-\s.]+', name) if tok]
 
 
+_FTP_LOG_PREFIX_RE = re.compile(r'^\d{5,}_')
+
+
 def extract_lot_from_filename(filename: str) -> Optional[str]:
     name = os.path.splitext(os.path.basename(filename))[0].upper()
-    match = LOT_RE.search(name)
-    return match.group(1) if match else None
+    # Strip leading FTP log_id prefix (e.g. 253019_) before matching lot tokens
+    stripped_name = _FTP_LOG_PREFIX_RE.sub('', name, count=1)
+    matches = LOT_RE.findall(stripped_name)
+    if not matches:
+        return None
+    # Prefer alphanumeric lot IDs (containing both letters and digits) over pure-digit tokens
+    for m in matches:
+        if any(c.isalpha() for c in m) and any(c.isdigit() for c in m):
+            return m
+    return matches[0]
 
 
 def extract_wafer_from_filename(filename: str, lot_id: Optional[str] = None) -> Optional[str]:

@@ -79,6 +79,20 @@ print('Pre-built KB chunks:', total, 'errors:', errs)" && \
 
 # Copy remaining application code and runtime seed template
 COPY . /app
+# Build DSH workspace host libraries (lib/ is gitignored) so external plugins can resolve @deepseek-ai/* exports
+RUN cd /app/dsh && \
+    node -e "const fs=require('fs'); const raw=fs.readFileSync('tsconfig.host.json','utf8').replace(/^\s*\/\/.*$/gm,''); const cfg=JSON.parse(raw); fs.writeFileSync('tsconfig.host.refs.json', JSON.stringify({files:[], references: cfg.references}, null, 2));" && \
+    node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -b tsconfig.host.refs.json && \
+    rm -f tsconfig.host.refs.json && \
+    pnpm exec tsdown --env.DSH_BUILD_FACE host
+# Build DSH client bundles and web frontend (lib/ and dist/ are gitignored)
+RUN cd /app/dsh && \
+    if [ -d node_modules/.pnpm/micromark-util-types@2.0.2 ] && [ -d node_modules/.pnpm/micromark-util-types@2.0.3 ]; then rm -rf node_modules/.pnpm/micromark-util-types@2.0.2 && ln -s micromark-util-types@2.0.3 node_modules/.pnpm/micromark-util-types@2.0.2; fi && \
+    node -e "const fs=require('fs'); const raw=fs.readFileSync('tsconfig.client.json','utf8').replace(/^\s*\/\/.*$/gm,''); const cfg=JSON.parse(raw); fs.writeFileSync('tsconfig.client.refs.json', JSON.stringify({files:[], references: cfg.references}, null, 2));" && \
+    node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -b tsconfig.client.refs.json && \
+    rm -f tsconfig.client.refs.json && \
+    pnpm exec tsdown --env.DSH_BUILD_FACE client && \
+    pnpm run build:web
 RUN mkdir -p /app/.seed/data /app/data/logs /app/home/skills /app/sessions /app/workspace && \
     cp -rn /app/seed/. /app/.seed/ && \
     rm -rf /app/seed && \

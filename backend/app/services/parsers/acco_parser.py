@@ -91,7 +91,7 @@ META_KEYS: dict[str, list[str]] = {
 # 关键列的多名映射 → 标准列名
 COL_ALIASES: dict[str, list[str]] = {
     'SITE_NUM': ['SITE_NUM', 'SITE', 'Site #', 'Site', 'SiteNum', 'Site_Num', 'SiteNo', 'Site_No'],
-    'SOFT_BIN': ['SOFT_BIN', 'BIN', 'Bin', 'Soft Bin', 'SBin', 'HBin', 'S-Bin', 'H-Bin', 'Soft_BIN', 'Soft_Bin', 'SoftBin'],
+    'SOFT_BIN': ['SOFT_BIN', 'BIN', 'Bin', 'Soft Bin', 'SBin', 'HBin', 'S-Bin', 'H-Bin', 'Soft_BIN', 'Soft_Bin', 'SoftBin', 'HARD_BIN'],
     'X_COORD':  ['X_COORD', 'X', 'XCoord', 'X_Coord', 'X-Coord', 'Coordinate X', 'X_POS', 'X_AXIS', 'X_Coordinate', 'X-Coordinate', 'Die X', 'DieX'],
     'Y_COORD':  ['Y_COORD', 'Y', 'YCoord', 'Y_Coord', 'Y-Coord', 'Coordinate Y', 'Y_POS', 'Y_AXIS', 'Y_Coordinate', 'Y-Coordinate', 'Die Y', 'DieY'],
     'SERIES':   ['PART_ID', 'Part ID', 'PART ID', 'SERIAL', 'Serial #', 'Serial#', 'Part_ID', 'Part_No'],
@@ -352,11 +352,8 @@ def _extract_meta(header_lines: list[str]) -> dict[str, Optional[str]]:
         c0_norm = re.sub(r'\s+', ' ', c0)
         c1 = _col1(stripped)
 
-        # ── LBS 专属：sLotsetupinfo 行，lot 取第4列 ──────────────
+        # Skip sLotsetupinfo (parts[3] is the product name; rely on explicit fields like Datalog for Lot Number)
         if c0.lower() == 'slotsetupinfo':
-            parts = stripped.split(',')
-            if result['lot_id'] is None and len(parts) > 3 and parts[3].strip():
-                result['lot_id'] = parts[3].strip()
             continue
 
         # ── 通用 META_KEYS 匹配 ──────────────────────────────────
@@ -443,7 +440,7 @@ def _find_col_header_row(header_lines: list[str]) -> Optional[int]:
         non_empty = sum(1 for c in cols if c)
 
         score = matched_aliases * 100 + (non_empty if non_empty > 5 else 0)
-        has_bin = any(c in ('SOFT_BIN', 'BIN', 'SOFT BIN', 'SBIN', 'HBIN', 'S-BIN', 'H-BIN', 'SOFTBIN') for c in cols_upper)
+        has_bin = any(c in ('SOFT_BIN', 'BIN', 'SOFT BIN', 'SBIN', 'HBIN', 'S-BIN', 'H-BIN', 'SOFTBIN', 'HARD_BIN') for c in cols_upper)
         if has_bin:
             score += 500
         if score > best_score and matched_aliases >= 1:
@@ -852,6 +849,7 @@ def parse_acco(filepath: str, tester: str) -> ParsedData:
             skiprows=data_start_row,
             header=None,
             names=unique_names,
+            index_col=False,
             on_bad_lines='skip',
             dtype=str,
             encoding='utf-8',
@@ -878,6 +876,9 @@ def parse_acco(filepath: str, tester: str) -> ParsedData:
         df[cols_to_convert] = df[cols_to_convert].apply(pd.to_numeric, errors='coerce')
 
     df = df.dropna(subset=['SITE_NUM']).reset_index(drop=True)
+    if df.empty:
+        result.error = "No valid data rows found"
+        return result
 
     # Require at least one valid in-range non-zero wafer coordinate (exclude -32768 / (0, 0) sentinels)
     valid_coord_mask = (
@@ -916,7 +917,11 @@ def parse_acco(filepath: str, tester: str) -> ParsedData:
     result.data = df[final_cols]
 
     if has_coords:
-        result.data = result.data[result.data['X_COORD'].abs() <= 999]
+        result.data = result.data[
+            result.data['X_COORD'].notna() &
+            result.data['Y_COORD'].notna() &
+            (result.data['X_COORD'].abs() <= 999)
+        ]
 
     
 

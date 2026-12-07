@@ -30,8 +30,8 @@ services:
     depends_on:
       sing-box:
         condition: service_healthy
-    ports:
-      - "${ANTIGRAVITY_PORT:-8046}:8045"
+    expose:
+      - "8045"
     volumes:
       - ./antigravity/data:/root/.antigravity_tools
     environment:

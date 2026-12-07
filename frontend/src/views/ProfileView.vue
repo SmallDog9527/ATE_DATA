@@ -84,37 +84,9 @@
       </form>
     </div>
 
-    <!-- ── 分享 Tab ── -->
-    <div v-if="activeTab === 'shares'" class="panel">
-      <div class="share-sections">
-        <div class="share-col">
-          <div class="section-title">分享给我的 <span class="count">{{ received.length }}</span></div>
-          <div v-if="received.length === 0" class="empty-tip">暂无分享</div>
-          <div v-for="s in received" :key="s.id" class="share-card">
-            <div class="share-file">📄 {{ s.lot_filename }}</div>
-            <div class="share-meta">
-              <span>来自 <strong>{{ s.shared_by_username }}</strong></span>
-              <span class="tag">{{ daysLeft(s.expires_at) }}</span>
-            </div>
-            <div v-if="s.message" class="share-msg">{{ s.message }}</div>
-          </div>
-        </div>
-
-        <div class="share-col">
-          <div class="section-title">我分享出去的 <span class="count">{{ sent.length }}</span></div>
-          <div v-if="sent.length === 0" class="empty-tip">暂无分享</div>
-          <div v-for="s in sent" :key="s.id" class="share-card">
-            <div class="share-file">📄 {{ s.lot_filename }}</div>
-            <div class="share-meta">
-              <span>给 <strong>{{ s.shared_to_username }}</strong></span>
-              <span :class="['tag', isExpired(s.expires_at) ? 'expired' : '']">
-                {{ isExpired(s.expires_at) ? '已过期' : daysLeft(s.expires_at) }}
-              </span>
-            </div>
-            <button class="btn-revoke" @click="revokeShare(s.id)">撤销</button>
-          </div>
-        </div>
-      </div>
+    <!-- ── 留言板 Tab ── -->
+    <div v-if="activeTab === 'feedback'" class="panel">
+      <FeedbackBoardPanel />
     </div>
 
     <!-- ── 系统管理 Tab (Admin) ── -->
@@ -1075,7 +1047,18 @@
               {{ activeVpnNode.last_delay_ms }} ms
             </span>
           </div>
-          <span class="collapse-arrow">{{ antiVpnExpanded ? '▲' : '▼' }}</span>
+          <div class="anti-vpn-header-right">
+            <router-link
+              to="/token-stats"
+              target="_blank"
+              class="token-stats-entry-link"
+              @click.stop
+              title="查看所有用户与全部模型的 Token 用量及历史会话"
+            >
+              📊 TOken统计 ↗
+            </router-link>
+            <span class="collapse-arrow">{{ antiVpnExpanded ? '▲' : '▼' }}</span>
+          </div>
         </div>
 
         <div v-if="antiVpnExpanded" class="settings-card-body">
@@ -1102,15 +1085,14 @@
             </div>
 
             <div class="anti-vpn-meta-actions">
-              <a
-                :href="antigravityConsoleUrl"
+              <router-link
+                to="/antigravity-console"
                 target="_blank"
-                rel="noopener noreferrer"
                 class="btn-sm"
                 style="text-decoration:none; display:inline-flex; align-items:center; gap:4px;"
               >
-                🔗 打开 Antigravity 控制台 ({{ antiVpnOverview.antigravity_public_port }})
-              </a>
+                🔗 打开 Antigravity 控制台
+              </router-link>
               <button type="button" class="btn-sm" @click="loadAntiVpnOverview" :disabled="antiVpnLoading">
                 {{ antiVpnLoading ? '刷新中...' : '🔄 刷新状态' }}
               </button>
@@ -1565,7 +1547,7 @@
               <label>OSAT 名称 *</label>
               <input v-model="osatModal.name" placeholder="如 HTKS_JS, LBS, Chipmore, UCD" />
               <span style="font-size: 11px; color: #64748b; margin-top: 4px; display: block; line-height: 1.4;">
-                支持的标准解析格式识别标识: <strong>chipmore, lbs, ksht/htks, ucd</strong> (忽略大小写)
+                支持的标准解析格式识别标识: <strong>chipmore, lbs, ksht/htks, ucd, chipex</strong> (忽略大小写)
               </span>
             </div>
             <div class="form-field">
@@ -1713,6 +1695,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTimezoneStore, getBrowserTimezone } from '@/stores/timezone'
 import { fmtDateTz, COMMON_TIMEZONES } from '@/utils/dateUtils'
 import api from '@/api/index'
+import FeedbackBoardPanel from '@/components/FeedbackBoardPanel.vue'
 
 const authStore = useAuthStore()
 const route = useRoute()
@@ -1720,8 +1703,8 @@ const route = useRoute()
 // ── Tabs ──
 const visibleTabs = computed(() => {
   const list = [
-    { key: 'info',   label: '个人信息' },
-    { key: 'shares', label: '我的分享' },
+    { key: 'feedback', label: '留言板' },
+    { key: 'info',     label: '个人信息' },
   ]
   if (authStore.isAdmin || authStore.isEng) {
     list.push({ key: 'admin',  label: '系统管理' })
@@ -1731,13 +1714,13 @@ const visibleTabs = computed(() => {
   }
   return list
 })
-const activeTab = ref((route.path === '/settings' && (authStore.isAdmin || authStore.isEng)) ? 'admin' : 'info')
+const activeTab = ref((route.path === '/settings' && (authStore.isAdmin || authStore.isEng)) ? 'admin' : 'feedback')
 
 watch(() => route.path, (newPath) => {
   if (newPath === '/settings' && (authStore.isAdmin || authStore.isEng)) {
     activeTab.value = 'admin'
   } else {
-    activeTab.value = 'info'
+    activeTab.value = 'feedback'
   }
 })
 
@@ -1832,44 +1815,6 @@ async function sendTestAlertEmail() {
   } finally {
     alertLoading.value = false
   }
-}
-
-// ── 分享 ──
-interface Share {
-  id: number; lot_id: number; lot_filename: string
-  shared_by_username: string; shared_to_username: string
-  expires_at: string; created_at: string; message?: string
-}
-const received = ref<Share[]>([])
-const sent     = ref<Share[]>([])
-
-async function loadShares() {
-  try {
-    const [r, s]: any = await Promise.all([
-      api.get('/shares/received'),
-      api.get('/shares/sent'),
-    ])
-    received.value = r
-    sent.value     = s
-  } catch {}
-}
-
-async function revokeShare(id: number) {
-  try {
-    await api.delete(`/shares/${id}`)
-    sent.value = sent.value.filter(s => s.id !== id)
-  } catch (e: any) {
-    alert(e)
-  }
-}
-
-function daysLeft(expiresAt: string) {
-  const ms   = new Date(expiresAt).getTime() - Date.now()
-  const days = Math.ceil(ms / 86400000)
-  return days > 0 ? `剩余 ${days} 天` : '已过期'
-}
-function isExpired(expiresAt: string) {
-  return new Date(expiresAt).getTime() < Date.now()
 }
 
 // ════════════════════════════════════════
@@ -3146,7 +3091,6 @@ function fmtBytes(b?: number) {
 
 onMounted(async () => {
   await authStore.refreshMe()
-  await loadShares()
   await loadManualLogs()
   await loadVersionInfo()
   if (authStore.isAdmin || authStore.isEng) {
@@ -3235,14 +3179,6 @@ const antiVpnOverview = ref<AntiVpnOverview>({
 const activeVpnNode = computed(() =>
   antiVpnOverview.value.nodes.find((n) => n.is_active || n.id === antiVpnOverview.value.active_node_id) || null
 )
-
-const antigravityConsoleUrl = computed(() => {
-  const port = antiVpnOverview.value.antigravity_public_port || 8045
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return `${window.location.protocol}//${window.location.hostname}:${port}`
-  }
-  return `http://localhost:${port}`
-})
 
 const displayedVpnTelemetry = computed<VpnTelemetryView | null>(() => {
   if (antiVpnCheckResult.value) return antiVpnCheckResult.value
@@ -3655,6 +3591,22 @@ async function deleteAgAccount(acc: any) {
 }
 .settings-card-header:hover { background: #f8fafc; }
 .settings-card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #1a1a2e; }
+.anti-vpn-header-right { display: inline-flex; align-items: center; gap: 12px; }
+.token-stats-entry-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, transform 0.15s;
+}
+.token-stats-entry-link:hover { background: #1d4ed8; transform: translateY(-1px); }
 .settings-icon { font-size: 18px; }
 .collapse-arrow { color: #aaa; font-size: 12px; }
 .settings-card-body { padding: 20px; border-top: 1px solid #f1f5f9; }

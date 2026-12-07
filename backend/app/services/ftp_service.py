@@ -27,12 +27,62 @@ import ftplib
 import threading
 _osat_ftp_semaphores = {}
 _osat_ftp_semaphores_lock = threading.Lock()
+_osat_ftp_pace_lock = threading.Lock()
+_osat_last_login_ts = {}
+_osat_cooldown_until = {}
 
-def _get_osat_semaphore(osat_id: int):
+
+def _get_osat_semaphore(osat_id: int, osat_name: str = ""):
     with _osat_ftp_semaphores_lock:
         if osat_id not in _osat_ftp_semaphores:
-            _osat_ftp_semaphores[osat_id] = threading.Semaphore(3)  # limit to 3 concurrent downloads per OSAT
+            # Cap Chipex concurrency at 2 to respect Serv-U anti-hammering / rate limits
+            limit = 2 if (osat_name and "chipex" in str(osat_name).lower()) else 3
+            _osat_ftp_semaphores[osat_id] = threading.Semaphore(limit)
         return _osat_ftp_semaphores[osat_id]
+
+
+def _wait_osat_ftp_pace(osat_id: int, min_interval: float = 1.5):
+    """Enforce per-OSAT minimum login interval and honor active cooldown windows."""
+    while True:
+        wait_sec = 0.0
+        with _osat_ftp_pace_lock:
+            now = time.monotonic()
+            cooldown_until = _osat_cooldown_until.get(osat_id, 0.0)
+            last_ts = _osat_last_login_ts.get(osat_id, 0.0)
+            next_allowed = max(cooldown_until, last_ts + min_interval)
+            if now >= next_allowed:
+                _osat_last_login_ts[osat_id] = now
+                return
+            wait_sec = next_allowed - now
+        if wait_sec > 0:
+            time.sleep(min(wait_sec, 5.0))
+
+
+def _trigger_osat_cooldown(osat_id: int, cooldown_seconds: float):
+    """Extend per-OSAT cooldown window so concurrent threads stop hammering the FTP server."""
+    with _osat_ftp_pace_lock:
+        target = time.monotonic() + cooldown_seconds
+        if target > _osat_cooldown_until.get(osat_id, 0.0):
+            _osat_cooldown_until[osat_id] = target
+
+
+def _is_transient_ftp_error(exc: Exception) -> bool:
+    """Identify transient FTP network/rate-limit errors eligible for backoff retry."""
+    if isinstance(exc, (ConnectionResetError, BrokenPipeError, TimeoutError, EOFError, ftplib.error_temp)):
+        return True
+    msg = str(exc).lower()
+    transient_tokens = (
+        "errno 104",
+        "connection reset",
+        "broken pipe",
+        "timed out",
+        "too many connections",
+        "421 ",
+        "421-",
+        "eof",
+        "remotely closed",
+    )
+    return any(tok in msg for tok in transient_tokens)
 
 import ssl
 import tempfile
@@ -284,31 +334,40 @@ def _make_ftp(osat):
 
     password = decrypt_password(osat.ftp_pass_enc) if osat.ftp_pass_enc else ""
     encryption = getattr(osat, "ftp_encryption", "plain") or "plain"
-    if encryption == "implicit_tls_required":
-        ftp = ImplicitFTP_TLS()
-        ftp.connect(osat.ftp_host, osat.ftp_port or 990, timeout=120)
-    elif encryption in ("explicit_tls_optional", "explicit_tls_required"):
-        ftp = ftplib.FTP_TLS()
-        ftp.connect(osat.ftp_host, osat.ftp_port, timeout=120)
-        try:
-            ftp.auth()
-        except Exception:
-            if encryption == "explicit_tls_required":
-                raise
-    else:
-        ftp = ftplib.FTP()
-        ftp.connect(osat.ftp_host, osat.ftp_port, timeout=120)
-    # Use UTF-8 encoding for FTP filenames to support Chinese characters
-    ftp.encoding = 'utf-8'
-    ftp.login(osat.ftp_user, password)
-    if isinstance(ftp, ftplib.FTP_TLS) and encryption != "plain":
-        try:
-            ftp.prot_p()
-        except Exception:
-            if encryption in ("explicit_tls_required", "implicit_tls_required"):
-                raise
-    ftp.set_pasv(True)
-    return ftp
+    ftp = None
+    try:
+        if encryption == "implicit_tls_required":
+            ftp = ImplicitFTP_TLS()
+            ftp.connect(osat.ftp_host, osat.ftp_port or 990, timeout=300)
+        elif encryption in ("explicit_tls_optional", "explicit_tls_required"):
+            ftp = ftplib.FTP_TLS()
+            ftp.connect(osat.ftp_host, osat.ftp_port, timeout=300)
+            try:
+                ftp.auth()
+            except Exception:
+                if encryption == "explicit_tls_required":
+                    raise
+        else:
+            ftp = ftplib.FTP()
+            ftp.connect(osat.ftp_host, osat.ftp_port, timeout=300)
+        # Use UTF-8 encoding for FTP filenames to support Chinese characters
+        ftp.encoding = 'utf-8'
+        ftp.login(osat.ftp_user, password)
+        if isinstance(ftp, ftplib.FTP_TLS) and encryption != "plain":
+            try:
+                ftp.prot_p()
+            except Exception:
+                if encryption in ("explicit_tls_required", "implicit_tls_required"):
+                    raise
+        ftp.set_pasv(True)
+        return ftp
+    except Exception:
+        if ftp is not None:
+            try:
+                ftp.close()
+            except Exception:
+                pass
+        raise
 
 
 # ──────────────────────────────────────────
@@ -406,6 +465,9 @@ def _walk_ftp(ftp: ftplib.FTP, current_dir: str, result: List[str], visited: set
                 if skip_sum_files and (lower_name.endswith('sum.csv')
                         or lower_name.endswith('sum.csv.gz')
                         or lower_name.endswith('sum.csv.zip')):
+                    continue
+                # Skip non-data test program source archives (e.g. AE program / program source RAR)
+                if lower_name.endswith('.rar') and ('ae program' in lower_name or '\u7a0b\u5e8f' in name):
                     continue
                 if (lower_name.endswith('.csv') or lower_name.endswith('.zip') or lower_name.endswith('.rar')
                         or lower_name.endswith('.txt') or lower_name.endswith('.gz')
@@ -997,7 +1059,7 @@ def process_one_file(db, osat, remote_path: str, admin_user_id: int) -> dict:
             try:
                 meta_result = parse_file(save_path)
                 # 如果没有有效数据行，直接丢弃该文件，跳过 Lot 数据库记录创建
-                if meta_result.error == "未找到有效数据行":
+                if meta_result.error in ("未找到有效数据行", "No valid data rows found"):
                     print(f"[ftp_parse] 文件 {csv_filename} 没有有效数据行，抛弃该文件，跳过 Lot 创建")
                     if os.path.exists(save_path):
                         os.remove(save_path)
@@ -1185,6 +1247,9 @@ def _do_download_with_ftp(ftp, osat_id: int, remote_path: str, admin_user_id: in
 
     filename = os.path.basename(remote_path)
     _lock_key = (osat_id, remote_path)
+    DOWNLOAD_DIR = "/tmp/FTP/download"
+    EXTRACTED_DIR = "/tmp/FTP/extracted"
+    DEL_DIR = "/tmp/FTP/del"
     tmp_dir = None
 
     with _file_in_progress_lock:
@@ -1378,7 +1443,8 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                 log.error_msg = 'Skipped because OSAT was disabled'
                 db.commit()
             return None
-        effective_osat_name = osat.name.split('_')[0] if osat.name and '_' in osat.name else osat.name
+        osat_raw_name = osat.name or ""
+        effective_osat_name = osat_raw_name.split('_')[0] if '_' in osat_raw_name else osat_raw_name
 
         # Prevent concurrent scan race conditions
         existing = db.query(FtpUploadLog).filter(
@@ -1452,7 +1518,7 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
         local_file = os.path.join(DOWNLOAD_DIR, f"{log_id}_{filename}")
         db.close()
         
-        sem = _get_osat_semaphore(osat_id)
+        sem = _get_osat_semaphore(osat_id, osat_raw_name)
         if not sem.acquire(timeout=600):  # Wait up to 10 mins for an available slot
             print(f"[ftp_dl] OSAT id={osat_id} connection slots busy, re-queuing {filename}")
             reset_db = SessionLocal()
@@ -1480,43 +1546,78 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
             finally:
                 dl_db.close()
 
-            # Re-fetch osat in a short-lived session to avoid DetachedInstanceError
+            # Re-fetch osat in a short-lived session and close DB session before opening FTP socket
             temp_db = SessionLocal()
-            fresh_osat = temp_db.query(OsatConfig).filter(OsatConfig.id == osat_id).first()
-            ftp = _make_ftp(fresh_osat)
-            temp_db.close()
-            
-            file_size = 0
             try:
-                ftp.sendcmd('TYPE I')
-                file_size = ftp.size(remote_path) or 0
-                if file_size > 50 * 1024 * 1024 * 1024:
-                    raise Exception(f"Remote file size {file_size} exceeds 50GB limit, download aborted")
-                
-                last_hb_time = [time.time()]
-                def write_chunk(chunk):
-                    f.write(chunk)
-                    now_chunk = time.time()
-                    if now_chunk - last_hb_time[0] >= 30:
-                        last_hb_time[0] = now_chunk
-                        with _osat_in_progress_lock:
-                            _osat_in_progress[osat_id] = now_chunk
+                fresh_osat = temp_db.query(OsatConfig).filter(OsatConfig.id == osat_id).first()
+                if fresh_osat is not None:
+                    temp_db.expunge(fresh_osat)
+            finally:
+                temp_db.close()
+            if not fresh_osat:
+                raise Exception(f"OSAT id={osat_id} does not exist")
+
+            file_size = 0
+            max_attempts = 4
+            backoff_schedule = (10, 20, 40)
+            for attempt in range(1, max_attempts + 1):
+                ftp = None
+                try:
+                    # Pace consecutive FTP logins per OSAT and respect any active cooldown window
+                    _wait_osat_ftp_pace(osat_id, min_interval=1.5)
+                    with _osat_in_progress_lock:
+                        _osat_in_progress[osat_id] = time.time()
+
+                    ftp = _make_ftp(fresh_osat)
+                    ftp.sendcmd('TYPE I')
+                    file_size = ftp.size(remote_path) or 0
+                    if file_size > 50 * 1024 * 1024 * 1024:
+                        raise Exception(f"Remote file size {file_size} exceeds 50GB limit, download aborted")
+
+                    last_hb_time = [time.time()]
+                    def write_chunk(chunk):
+                        f.write(chunk)
+                        now_chunk = time.time()
+                        if now_chunk - last_hb_time[0] >= 30:
+                            last_hb_time[0] = now_chunk
+                            with _osat_in_progress_lock:
+                                _osat_in_progress[osat_id] = now_chunk
+                            try:
+                                os.utime(local_file, None)
+                            except Exception:
+                                pass
+
+                    with open(local_file, 'wb') as f:
+                        ftp.retrbinary(f'RETR {remote_path}', write_chunk)
+                    break
+                except Exception as dl_err:
+                    if os.path.exists(local_file):
                         try:
-                            os.utime(local_file, None)
+                            os.remove(local_file)
                         except Exception:
                             pass
-
-                with open(local_file, 'wb') as f:
-                    ftp.retrbinary(f'RETR {remote_path}', write_chunk)
-            finally:
-                try:
-                    ftp.quit()
-                except Exception:
-                    pass
-                try:
-                    ftp.close()
-                except Exception:
-                    pass
+                    if _is_transient_ftp_error(dl_err) and attempt < max_attempts:
+                        cooldown_sec = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
+                        _trigger_osat_cooldown(osat_id, cooldown_sec)
+                        with _osat_in_progress_lock:
+                            _osat_in_progress[osat_id] = time.time()
+                        print(
+                            f"[ftp_dl] Transient FTP error for {filename} "
+                            f"(OSAT id={osat_id}, attempt {attempt}/{max_attempts}): {dl_err}. "
+                            f"Applying {cooldown_sec}s cooldown before retry."
+                        )
+                        continue
+                    raise
+                finally:
+                    if ftp is not None:
+                        try:
+                            ftp.quit()
+                        except Exception:
+                            pass
+                        try:
+                            ftp.close()
+                        except Exception:
+                            pass
         finally:
             sem.release()
 
@@ -1564,7 +1665,11 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                 return False
             if name_lower.endswith(('.mdb', '.std', '.txt')):
                 return False
-            if name_lower.endswith('.xls') and re.search(r't[123]_ft.*\.xls$', name_lower):
+            # Skip CMC FT per-run .xls reports (not CP wafer summary sheets)
+            if name_lower.endswith('.xls') and (
+                re.search(r'(^t[123]_.*|^ft\d+.*)\.xls$', name_lower)
+                or (osat_raw_name == 'CMC_FT')
+            ):
                 return False
             if name_lower.endswith(('.csv', '.xls', '.xlsx')):
                 return True
@@ -1598,14 +1703,8 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                     for f in files:
                         full_f_path = os.path.join(root, f)
                         if is_processable_file(f):
-                            # Overwrite cleanup: remove any old extracted file with the same original name
-                            for old_f in os.listdir(EXTRACTED_DIR):
-                                if old_f.endswith(f"_{f}"):
-                                    try:
-                                        os.remove(os.path.join(EXTRACTED_DIR, old_f))
-                                        print(f"[ftp_dl] Overwrote old extracted file: {old_f}")
-                                    except Exception as e:
-                                        print(f"[ftp_dl] Overwrite cleanup failed for {old_f}: {e}")
+                            # Each task isolates its extracted file via its own {log_id}_ prefix;
+                            # do not delete other concurrent tasks' queued files in EXTRACTED_DIR.
                             
                             # Duplicate check: skip if already successfully processed in Lot DB
                             if file_exists_in_db(f):
@@ -1619,6 +1718,7 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                             # Move non-processable files to DEL_DIR
                             dest_path = os.path.join(DEL_DIR, f"{log_id}_{f}")
                             shutil.copy2(full_f_path, dest_path)
+                            db_ext = None
                             try:
                                 from app.models.ftp_extracted_file import FtpExtractedFile
                                 db_ext = SessionLocal()
@@ -1630,9 +1730,11 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                                 )
                                 db_ext.add(ext_file)
                                 db_ext.commit()
-                                db_ext.close()
                             except Exception as db_ex:
                                 print(f"[ftp_dl] Failed to write archive del log: {db_ex}")
+                            finally:
+                                if db_ext is not None:
+                                    db_ext.close()
             finally:
                 # Clean up extract temp dir and raw archive file
                 shutil.rmtree(extract_temp_dir, ignore_errors=True)
@@ -1649,14 +1751,8 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
         else:
             # Single file download
             if is_processable_file(filename):
-                # Overwrite cleanup: remove any old extracted file with the same original name
-                for old_f in os.listdir(EXTRACTED_DIR):
-                    if old_f.endswith(f"_{filename}"):
-                        try:
-                            os.remove(os.path.join(EXTRACTED_DIR, old_f))
-                            print(f"[ftp_dl] Overwrote old extracted file: {old_f}")
-                        except Exception as e:
-                            print(f"[ftp_dl] Overwrite cleanup failed for {old_f}: {e}")
+                # Each task isolates its extracted file via its own {log_id}_ prefix;
+                # do not delete other concurrent tasks' queued files in EXTRACTED_DIR.
 
                 if file_exists_in_db(filename):
                     print(f"[ftp_dl] Duplicate file '%{filename}' already processed, discarding")
@@ -1676,6 +1772,7 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                 shutil.copy2(local_file, dest_path)
                 print(f"[ftp_dl] Single file '{filename}' is non-processable, moved to del folder")
                 log.status = 'success'
+                db_ext = None
                 try:
                     from app.models.ftp_extracted_file import FtpExtractedFile
                     db_ext = SessionLocal()
@@ -1687,9 +1784,11 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                     )
                     db_ext.add(ext_file)
                     db_ext.commit()
-                    db_ext.close()
                 except Exception as db_ex:
                     print(f"[ftp_dl] Failed to write single file del log: {db_ex}")
+                finally:
+                    if db_ext is not None:
+                        db_ext.close()
                 log.uploaded_at = datetime.now(timezone.utc)
                 db.commit()
                 if os.path.exists(local_file):
@@ -1724,8 +1823,8 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
     except Exception as e:
         traceback.print_exc()
         err_msg = str(e)[:500]
-        local_file = os.path.join(DOWNLOAD_DIR, f"{log_id}_{filename}")
-        if os.path.exists(local_file):
+        local_file = os.path.join(DOWNLOAD_DIR, f"{log_id}_{filename}") if DOWNLOAD_DIR else None
+        if local_file and os.path.exists(local_file):
             try:
                 os.remove(local_file)
             except Exception:
@@ -2199,7 +2298,7 @@ def _do_parse_internal(log_id: int, osat_id: int, remote_path: str,
             display_tester = 'STS8200' if tester == 'LBS' else tester
             try:
                 meta_result = parse_file(save_path)
-                if meta_result.error == "未找到有效数据行":
+                if meta_result.error in ("未找到有效数据行", "No valid data rows found"):
                     print(f"[ftp_parse] File '{save_name}' has no valid rows, discarding")
                     if os.path.exists(save_path):
                         os.remove(save_path)

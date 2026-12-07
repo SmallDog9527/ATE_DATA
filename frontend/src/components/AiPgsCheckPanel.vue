@@ -13,6 +13,9 @@
         <span v-if="programTitle" class="ai-panel-subtitle" :title="programTitle">
           — {{ programTitle }}
         </span>
+        <span v-if="activeModelName" class="ai-model-tag" :title="`当前调用模型：${activeModelName}`">
+          {{ activeModelName }}
+        </span>
         <span v-if="isRunning" class="ai-status-running">
           <span class="ai-dot-pulse"></span> 检测分析中…
         </span>
@@ -318,6 +321,7 @@ const isRunning = ref(false)
 const latestResult = ref<SavedCheckResult | null>(null)
 const resultLoadedForKey = ref('')
 const activeSessionId = ref('')
+const activeModelName = ref('')
 const messages = ref<ChatMsg[]>([])
 const followUpInput = ref('')
 const chatScrollRef = ref<HTMLElement | null>(null)
@@ -451,6 +455,7 @@ async function saveLatestResultToBackend(contentMarkdown: string, deliverables: 
 
 async function openOrTriggerCheck() {
   visible.value = true
+  loadActiveModel()
   if (isRunning.value) {
     viewMode.value = 'chat'
     return
@@ -481,6 +486,21 @@ function closeFollowWs() {
       followWs.close()
     } catch {}
     followWs = null
+  }
+}
+
+async function loadActiveModel(skipAuth = false) {
+  try {
+    if (!skipAuth) {
+      await ensureChipAgentSession()
+    }
+    const catalog = await dshRpc('session/modelCatalog', {})
+    const model = catalog?.default?.model
+    if (model) {
+      activeModelName.value = String(model)
+    }
+  } catch (err) {
+    console.warn('Failed to fetch active AI model:', err)
   }
 }
 
@@ -705,6 +725,11 @@ function attachSessionFollowStream(sessionId: string, assistantMsgId: string) {
       if (!msg) return
 
       switch (event.type) {
+        case 'request/header': {
+          const m = edata.config?.model || edata.model
+          if (m) activeModelName.value = String(m)
+          break
+        }
         case 'tool/call': {
           const callId = String(edata.callId || `tool-${Date.now()}-${Math.random()}`)
           const name = String(edata.name || edata.tool || 'tool')
@@ -788,6 +813,7 @@ async function startNewCheck() {
   messages.value = []
 
   const workspace = await ensureChipAgentSession().catch(() => '/app/workspace')
+  loadActiveModel(true)
   const { primary, hasDedicatedSkill } = await resolveProgramCheckSkills()
   activeSkillBadges.value = primary
 
@@ -1196,6 +1222,20 @@ defineExpose({
   color: #cbd5e1;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-model-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.4);
   white-space: nowrap;
 }
 

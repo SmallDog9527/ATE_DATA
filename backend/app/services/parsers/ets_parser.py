@@ -270,12 +270,33 @@ def _extract_meta(header_lines: list[str]) -> dict[str, Optional[str]]:
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _find_col_header_row(header_lines: list[str]) -> Optional[int]:
+    # Score candidate header rows; strongly prefer rows containing both SITE and BIN aliases
     all_aliases = {a.upper() for aliases in COL_ALIASES.values() for a in aliases}
-    for i, line in enumerate(header_lines):
-        cols_upper = [c.strip().upper() for c in line.strip().split(',')]
-        if any(c in all_aliases for c in cols_upper):
-            return i
-    return None
+    site_aliases = {a.upper() for a in COL_ALIASES['SITE_NUM']}
+    bin_aliases = {a.upper() for a in COL_ALIASES['SOFT_BIN']}
+    best_row_idx = None
+    best_score = -1
+
+    for i in range(len(header_lines) - 1, -1, -1):
+        cols = [c.strip() for c in header_lines[i].strip().split(',')]
+        if _is_data_row(cols):
+            continue
+        cols_upper = [c.upper() for c in cols]
+        matched_aliases = sum(1 for c in cols_upper if c in all_aliases)
+        if matched_aliases == 0:
+            continue
+        has_site = any(c in site_aliases for c in cols_upper)
+        has_bin = any(c in bin_aliases for c in cols_upper)
+        non_empty = min(sum(1 for c in cols if c), 50)
+        score = matched_aliases * 100 + non_empty
+        if has_site and has_bin:
+            score += 10000
+        elif has_bin:
+            score += 1000
+        if score > best_score:
+            best_score = score
+            best_row_idx = i
+    return best_row_idx
 
 
 def _normalize_columns(header_cols: list[str]) -> dict[str, str]:
@@ -579,6 +600,7 @@ def parse_ets(filepath: str, tester: str) -> ParsedData:
             skiprows=data_start_row,
             header=None,
             names=unique_names,
+            index_col=False,
             on_bad_lines='skip',
             dtype=str,
             encoding='utf-8',
@@ -605,6 +627,9 @@ def parse_ets(filepath: str, tester: str) -> ParsedData:
         df[cols_to_convert] = df[cols_to_convert].apply(pd.to_numeric, errors='coerce')
 
     df = df.dropna(subset=['SITE_NUM']).reset_index(drop=True)
+    if df.empty:
+        result.error = "No valid data rows found"
+        return result
 
     # Require at least one valid in-range non-zero wafer coordinate (exclude -32768 / (0, 0) sentinels)
     valid_coord_mask = (
@@ -642,6 +667,10 @@ def parse_ets(filepath: str, tester: str) -> ParsedData:
     result.data = df[final_cols]
 
     if has_coords:
-        result.data = result.data[result.data['X_COORD'].abs() <= 999]
+        result.data = result.data[
+            result.data['X_COORD'].notna() &
+            result.data['Y_COORD'].notna() &
+            (result.data['X_COORD'].abs() <= 999)
+        ]
 
     return result

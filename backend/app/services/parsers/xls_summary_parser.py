@@ -18,6 +18,7 @@ def _canonical_osat_name(raw_name: str) -> str:
         "lbs": "LBS",
         "ucd": "UCD",
         "cmc": "CMC",
+        "chipex": "Chipex",
     }
     return mapping.get(s.lower(), s)
 
@@ -37,18 +38,39 @@ def parse_and_save_xls_summary(
     sheet_names = []
     is_xls = filepath.lower().endswith('.xls')
     
-    # 1. Determine sheet names using openpyxl (for xlsx) or xlrd (for xls)
+    # 1. Determine sheet names and fast-check Chipex header in read_only mode
+    is_chipex = False
     try:
         if is_xls:
             import xlrd
             wb = xlrd.open_workbook(filepath, on_demand=True)
             sheet_names = wb.sheet_names()
         else:
-            wb = openpyxl.load_workbook(filepath, read_only=True)
+            wb = openpyxl.load_workbook(filepath, read_only=True, data_only=True)
             sheet_names = wb.sheetnames
-            wb.close()
+            try:
+                sh_chk = wb["Summary"] if "Summary" in sheet_names else (wb.worksheets[0] if wb.worksheets else None)
+                if sh_chk is not None:
+                    if hasattr(sh_chk, "reset_dimensions"):
+                        sh_chk.reset_dimensions()
+                    for row in sh_chk.iter_rows(max_row=10, values_only=True):
+                        if not row:
+                            continue
+                        low_vals = [str(x).strip().lower() for x in row if x is not None]
+                        if any("chipex" in v for v in low_vals) or ("wlcsplot" in low_vals and "waferid" in low_vals):
+                            is_chipex = True
+                            break
+            finally:
+                wb.close()
     except Exception as e:
         print(f"[xls_summary_parser] Error reading sheet names for auto-detection: {e}")
+
+    if is_chipex:
+        preserve_ftp_osat = bool(from_ftp or (user_id is None and osat_name and str(osat_name).strip().lower() != "chipmore"))
+        target_osat = _canonical_osat_name(osat_name) if preserve_ftp_osat else "Chipex"
+        print(f"[xls_summary_parser] Auto-detected Chipex Format, routing to Chipex summary parser with osat_name={target_osat!r}")
+        from app.services.parsers.chipex_summary_parser import parse_and_save_chipex_summary
+        return parse_and_save_chipex_summary(filepath, db, user_id, osat_name=target_osat)
 
     # 1.5 Auto-detection check for "VENDOR" -> "CHIPMORE" in the first sheet
     is_vendor_chipmore = False
@@ -190,7 +212,7 @@ def parse_and_save_xls_summary(
             name = "ksht"
 
     # Fallback to filename-based detection if sheet detection didn't resolve it
-    if name not in ("lbs", "ksht", "chipmore", "Chipmore", "ucd"):
+    if name not in ("lbs", "ksht", "chipmore", "Chipmore", "ucd", "chipex"):
         filename_lower = os.path.basename(filepath).lower()
         if "lbs" in filename_lower:
             print("[xls_summary_parser] Auto-detected LBS via filename")
@@ -201,6 +223,9 @@ def parse_and_save_xls_summary(
         elif "ucd" in filename_lower:
             print("[xls_summary_parser] Auto-detected UCD via filename")
             name = "ucd"
+        elif "chipex" in filename_lower:
+            print("[xls_summary_parser] Auto-detected Chipex via filename")
+            name = "chipex"
 
     preserve_ftp_osat = bool(from_ftp or (user_id is None and osat_name))
     ftp_osat_label = _canonical_osat_name(osat_name)
@@ -253,6 +278,10 @@ def parse_and_save_xls_summary(
         from app.services.parsers.ucd_summary_parser import parse_and_save_ucd_summary
         target_osat = ftp_osat_label if preserve_ftp_osat else "UCD"
         return parse_and_save_ucd_summary(filepath, db, user_id, osat_name=target_osat)
+    elif name == "chipex":
+        from app.services.parsers.chipex_summary_parser import parse_and_save_chipex_summary
+        target_osat = ftp_osat_label if (preserve_ftp_osat and str(osat_name).strip().lower() != "chipmore") else "Chipex"
+        return parse_and_save_chipex_summary(filepath, db, user_id, osat_name=target_osat)
     elif name in ("chipmore", "Chipmore") or not name:
         from app.services.parsers.chipmore_summary_parser import parse_and_save_chipmore_summary
         target_osat = ftp_osat_label if preserve_ftp_osat else "Chipmore"

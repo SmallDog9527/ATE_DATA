@@ -19,6 +19,7 @@ from typing import Optional
 from app.services.parsers.base import ParsedData
 from app.services.parsers.acco_parser import parse_datetime_str, _extract_date_from_filename
 from app.services.parsers.detector import detect_test_stage
+from app.services.parsers.identity import resolve_lot_wafer
 
 
 _LIMIT_ROW_KEYS: dict[str, list[str]] = {
@@ -39,8 +40,9 @@ _AUX_NON_HEADER_PREFIXES: set[str] = {
     kw for kws in _LIMIT_ROW_KEYS.values() for kw in kws
 } | {
     'SPEC', 'TARGET', 'TYP', 'TYPICAL', 'NOM', 'NOMINAL', 'MIN', 'MAX',
-    'TESTNO', 'TEST NO', 'TEST NUMBER', 'TNUM', 'PAT', 'PATTERN',
-    'PIN', 'PINS', 'SCALE', 'FORMAT',
+    'TESTNO', 'TEST NO', 'TEST NUMBER', 'TEST_NUM', 'TEST_NO', 'TEST#',
+    'NUMBER', 'TNUM', 'PAT', 'PATTERN',
+    'PIN', 'PINS', 'SCALE', 'FORMAT', '[DATA]', '[END]',
 }
 
 _KNOWN_UNITS: set[str] = {
@@ -73,6 +75,20 @@ def _is_numeric_token(val: str) -> bool:
         return False
     try:
         return math.isfinite(float(s))
+    except ValueError:
+        return False
+
+
+def _is_int_like_token(val: str) -> bool:
+    """Return True if val is an integer or float-formatted integer such as '1.0' or '-21.0'."""
+    s = val.strip().strip('"')
+    if not s:
+        return False
+    if s.lstrip('-').isdigit():
+        return True
+    try:
+        v = float(s)
+        return math.isfinite(v) and v.is_integer()
     except ValueError:
         return False
 
@@ -142,9 +158,9 @@ def parse_density_fallback(filepath: str, tester: str = 'ENG') -> ParsedData:
                 csv_members = [m for m in zf.namelist() if m.lower().endswith('.csv')]
                 target_member = csv_members[0] if csv_members else zf.namelist()[0]
                 with zf.open(target_member) as f:
-                    raw_lines = [line.decode('utf-8', errors='ignore').rstrip('\r\n') for line in f if line.decode('utf-8', errors='ignore').strip()]
+                    raw_lines = [line.decode('utf-8-sig', errors='ignore').rstrip('\r\n') for line in f if line.decode('utf-8-sig', errors='ignore').strip()]
         else:
-            with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+            with open(filepath, 'r', encoding='utf-8-sig', errors='ignore') as f:
                 raw_lines = [line.rstrip('\r\n') for line in f if line.strip()]
     except Exception as e:
         result.error = f"Failed to read file: {e}"
@@ -170,11 +186,14 @@ def parse_density_fallback(filepath: str, tester: str = 'ENG') -> ParsedData:
         if len(cols) < threshold_col:
             continue
         c0 = cols[0]
-        # Skip explicit limit/unit/spec rows whose second column happens to be numeric
-        if c0.upper() in _AUX_NON_HEADER_PREFIXES:
+        # Skip explicit limit/unit/spec rows and bracketed section markers
+        c0_up = c0.upper()
+        if c0_up in _AUX_NON_HEADER_PREFIXES or (c0.startswith('[') and c0.endswith(']')):
             continue
-        # Check if first column or second column is numeric
-        if c0.lstrip('-').isdigit() or (len(cols) > 1 and cols[1].lstrip('-').isdigit()):
+        # Check if first/second column is integer, or float-formatted integer (e.g. pandas-exported '1.0')
+        is_int_start = c0.lstrip('-').isdigit() or (len(cols) > 1 and cols[1].lstrip('-').isdigit())
+        is_float_int_start = _is_int_like_token(c0) or (not c0 and len(cols) > 1 and _is_int_like_token(cols[1]))
+        if is_int_start or is_float_int_start:
             num_numeric = 0
             for val in cols[:min(len(cols), 25)]:
                 if _is_numeric_token(val):
@@ -284,6 +303,12 @@ def parse_density_fallback(filepath: str, tester: str = 'ENG') -> ParsedData:
             result.program = filename_base.split('_')[0]
         else:
             result.program = result.lot_id or 'ENG_PROGRAM'
+
+    # Additive fallback: extract wafer_id from filename when header WaferNo is empty
+    if not result.wafer_id:
+        cv = resolve_lot_wafer(os.path.basename(filepath), result.lot_id, None, strict_lot_id=False)
+        if cv.get('wafer_id'):
+            result.wafer_id = cv['wafer_id']
 
     # Extract SBin definitions from header summary lines when available
     _sbin_re = re.compile(
@@ -412,6 +437,7 @@ def parse_density_fallback(filepath: str, tester: str = 'ENG') -> ParsedData:
         io.StringIO('\n'.join(valid_data_lines)),
         header=None,
         names=list(range(target_cols)),
+        index_col=False,
         dtype=str,
         on_bad_lines='skip',
     )
@@ -474,6 +500,8 @@ def parse_density_fallback(filepath: str, tester: str = 'ENG') -> ParsedData:
             if col_upper_map[alias] != 'SERIES':
                 df.rename(columns={col_upper_map[alias]: 'SERIES'}, inplace=True)
             break
+    if 'SERIES' in df.columns:
+        df['SERIES'] = df['SERIES'].astype(str).str.strip().str.replace(r'^(-?\d+)\.0+$', r'\1', regex=True)
 
     # X_COORD, Y_COORD
     for alias in ['X_COORD', 'X_AXIS', 'X_COORDINATE', 'X_POS', 'X', 'DIE_X', 'DIEX']:
@@ -522,8 +550,15 @@ def parse_density_fallback(filepath: str, tester: str = 'ENG') -> ParsedData:
     for col in df.columns:
         if col in reserved_cols or col.upper() in reserved_cols:
             continue
-        param_names.append(col)
         col_idx = col_idx_map.get(col, -1)
+        # Skip leading metadata TIME column (e.g. die test time in ms) when it carries no limits or units
+        if col.upper() == 'TIME' and 0 <= col_idx < 8:
+            has_unit = bool(unit_row and col_idx < len(unit_row) and unit_row[col_idx].strip())
+            has_ul = bool(ul_row and col_idx < len(ul_row) and ul_row[col_idx].strip())
+            has_ll = bool(ll_row and col_idx < len(ll_row) and ll_row[col_idx].strip())
+            if not (has_unit or has_ul or has_ll):
+                continue
+        param_names.append(col)
         if col_idx >= 0:
             if unit_row and col_idx < len(unit_row):
                 result.param_units[col] = unit_row[col_idx].strip()

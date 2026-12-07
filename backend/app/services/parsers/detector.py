@@ -42,15 +42,15 @@ def detect_tester(filepath: str) -> str:
     content_lower = content.lower()
     norm_content = re.sub(r'[ \t]+', ' ', content)
 
-    # Heuristic for T2K data transferred via LBS:
-    # If contains 'LBS' and no acco, sts8200, or ets mentions, identify as T2K
-    if 'LBS' in content:
-        if 'acco' not in content_lower and 'sts8200' not in content_lower and 'ets' not in content_lower:
-            return 'T2K'
-
-    # Detect LBS first: it must contain both '8200' and 'LBS'.
+    # Detect LBS STS8200 first: it must contain both '8200' and 'LBS' (e.g. S8200T001).
     if '8200' in content and 'LBS' in content:
         return 'LBS'
+
+    # Heuristic for T2K data transferred via LBS:
+    # If contains 'LBS' and no 8200, acco, sts8200, or ets mentions, identify as T2K
+    if 'LBS' in content:
+        if '8200' not in content and 'acco' not in content_lower and 'sts8200' not in content_lower and 'ets' not in content_lower:
+            return 'T2K'
 
     if 'ETS' in content:
         return 'ETS364'

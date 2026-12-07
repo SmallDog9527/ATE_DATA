@@ -290,14 +290,15 @@ def compute_final_die_count(parsed: Optional[ParsedData]) -> Optional[int]:
         return None
     df = parsed.data
     if 'X_COORD' in df.columns and 'Y_COORD' in df.columns:
+        valid_xy = df['X_COORD'].notna() & df['Y_COORD'].notna()
         has_coords = (
-            df['X_COORD'].notna().any() and
-            ((df['X_COORD'] != 0) | (df['Y_COORD'] != 0)).any()
+            bool(valid_xy.any()) and
+            bool(((df.loc[valid_xy, 'X_COORD'] != 0) | (df.loc[valid_xy, 'Y_COORD'] != 0)).any())
         )
     else:
         has_coords = False
     if has_coords:
-        return int(len(df.drop_duplicates(subset=['X_COORD', 'Y_COORD'], keep='last')))
+        return int(len(df.dropna(subset=['X_COORD', 'Y_COORD']).drop_duplicates(subset=['X_COORD', 'Y_COORD'], keep='last')))
     return int(len(df))
 
 
@@ -389,10 +390,10 @@ def save_stats_to_db(
     df = parsed.data.copy()
 
     if 'X_COORD' in df.columns and 'Y_COORD' in df.columns:
-        #has_coords = df['X_COORD'].notna().any()
-        has_coords =(
-            df['X_COORD'].notna().any() and
-            ((df['X_COORD'] != 0) | (df['Y_COORD'] != 0)).any()
+        valid_xy_mask = df['X_COORD'].notna() & df['Y_COORD'].notna()
+        has_coords = (
+            bool(valid_xy_mask.any()) and
+            bool(((df.loc[valid_xy_mask, 'X_COORD'] != 0) | (df.loc[valid_xy_mask, 'Y_COORD'] != 0)).any())
         )
     else:
         has_coords = False
@@ -401,35 +402,32 @@ def save_stats_to_db(
         # Ensure 'SOFT_BIN' is numeric for robust comparison
         df['SOFT_BIN'] = pd.to_numeric(df['SOFT_BIN'], errors='coerce').fillna(-1).astype(int)
 
-        # Create df_original (first occurrence)
-        df_original = df.drop_duplicates(subset=['X_COORD', 'Y_COORD'], keep='first').reset_index(drop=True)
-
-        # Create df_final based on the complex rule
-        # Step 1: Get the last occurrence of each (X_COORD, Y_COORD) pair, retaining all columns
-        df_final_base = df.drop_duplicates(subset=['X_COORD', 'Y_COORD'], keep='last').copy()
-
-        # Step 2: For each (X_COORD, Y_COORD) pair, check if any of its SOFT_BINs were PASS
-        # This will create a Series where the index is (X_COORD, Y_COORD) and value is True/False
-        ever_pass = df.groupby(['X_COORD', 'Y_COORD'])['SOFT_BIN'].apply(lambda x: x.isin(PASS_BINS).any())
-
-        # Step 3: Update SOFT_BIN in df_final_base based on 'ever_pass'
-        df_final_base = df_final_base.set_index(['X_COORD', 'Y_COORD'])
-        df_final_base['SOFT_BIN'] = df_final_base.index.map(lambda idx: PASS_BINS[0] if ever_pass.loc[idx] else df_final_base.loc[idx, 'SOFT_BIN'])
-        df_final = df_final_base.reset_index()
-
-        # --- Debugging: Investigate chips that are never PASS (ever_pass is False) ---
-        never_pass_coords = ever_pass[~ever_pass].index.tolist()
-        if never_pass_coords:
-            print(f"DEBUG: Found {len(never_pass_coords)} unique (X,Y) coords that never passed (SOFT_BIN not in {PASS_BINS}):")
-            # For these coords, get their full SOFT_BIN history from the original df
-            never_pass_history = df[df.set_index(['X_COORD', 'Y_COORD']).index.isin(never_pass_coords)][['X_COORD', 'Y_COORD', 'SOFT_BIN']].drop_duplicates().sort_values(by=['X_COORD', 'Y_COORD'])
-            print(f"DEBUG: SOFT_BIN history for never-pass chips:\n{never_pass_history.to_string()}")
+        # Exclude rows with missing coordinates so (X_COORD, Y_COORD) grouping never raises KeyError on NaN
+        df_valid_xy = df.dropna(subset=['X_COORD', 'Y_COORD'])
+        if df_valid_xy.empty:
+            df_final = df.copy()
+            df_original = df.copy()
         else:
-            print("DEBUG: All chips have at least one PASS SOFT_BIN in their history.")
-        # --- End Debugging ---
+            # First occurrence per (X_COORD, Y_COORD)
+            df_original = df_valid_xy.drop_duplicates(subset=['X_COORD', 'Y_COORD'], keep='first').reset_index(drop=True)
 
+            # Last occurrence per (X_COORD, Y_COORD), promoted to PASS_BINS[0] if any attempt passed
+            df_final_base = df_valid_xy.drop_duplicates(subset=['X_COORD', 'Y_COORD'], keep='last').copy()
+            ever_pass_df = (
+                df_valid_xy.assign(_is_pass=df_valid_xy['SOFT_BIN'].isin(PASS_BINS))
+                .groupby(['X_COORD', 'Y_COORD'], as_index=False)['_is_pass']
+                .any()
+            )
+            df_final = df_final_base.merge(ever_pass_df, on=['X_COORD', 'Y_COORD'], how='left')
+            df_final['SOFT_BIN'] = np.where(
+                df_final['_is_pass'].fillna(False),
+                PASS_BINS[0],
+                df_final['SOFT_BIN'],
+            )
+            df_final = df_final.drop(columns=['_is_pass']).reset_index(drop=True)
     else:
-        # If no coordinates, then original and final are the same as the raw data
+        # Ensure SOFT_BIN is numeric even when no coordinates are present
+        df['SOFT_BIN'] = pd.to_numeric(df['SOFT_BIN'], errors='coerce').fillna(-1).astype(int)
         df_final = df.copy()
         df_original = df.copy()
 
@@ -458,6 +456,8 @@ def save_stats_to_db(
     # ── 参数统计（用 final 数据）──────────────────────────
     df_for_stats = df_final
     sites = sorted(df_for_stats['SITE_NUM'].dropna().unique().astype(int).tolist())
+    # Pre-slice dataframe once per site to avoid O(num_params * num_sites) full-table scans
+    site_dfs = {site: df_for_stats[df_for_stats['SITE_NUM'] == site] for site in sites}
 
     test_items_to_add = []
     for idx, param_name in enumerate(parsed.param_names):
@@ -477,7 +477,7 @@ def save_stats_to_db(
         ))
 
         for site in sites:
-            site_df = df_for_stats[df_for_stats['SITE_NUM'] == site]
+            site_df = site_dfs[site]
             site_values = site_df[param_name].values.astype(float)
             site_exec_qty = int(site_df[param_name].notna().sum())
             site_stats = calc_param_stats(site_values, ll, ul, site_exec_qty)

@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -128,8 +128,8 @@ def _ensure_defaults(db: Session) -> AiSystemSetting:
         db.commit()
         db.refresh(sys_cfg)
 
-    public_providers = db.query(AiProviderConfig).filter(AiProviderConfig.user_id.is_(None)).all()
-    if not public_providers:
+    has_any_provider = db.query(AiProviderConfig).first() is not None
+    if not has_any_provider:
         snap = _read_snapshot()
         init_cfg = snap.get("config", {})
         halo_provider = AiProviderConfig(
@@ -521,7 +521,7 @@ def create_provider(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Create a new LLM provider configuration (public allowed for admins only)."""
+    """Create an LLM provider configuration or overwrite an existing matching provider in place."""
     _ensure_defaults(db)
     is_admin = current_user.role == "admin"
     if not is_admin and body.scope == "public":
@@ -531,29 +531,72 @@ def create_provider(
         )
 
     target_user_id = None if (is_admin and body.scope == "public") else current_user.id
+    clean_key = body.provider_key.strip() or "custom"
+    clean_name = body.display_name.strip() or clean_key
+    clean_url = body.base_url.strip()
+    clean_api_key = (body.api_key or "").strip()
+
+    visible_filter = (
+        or_(
+            AiProviderConfig.user_id == current_user.id,
+            AiProviderConfig.user_id.is_(None),
+        )
+        if is_admin
+        else (AiProviderConfig.user_id == current_user.id)
+    )
+
+    matching_rows = (
+        db.query(AiProviderConfig)
+        .filter(
+            visible_filter,
+            or_(
+                func.lower(AiProviderConfig.provider_key) == clean_key.lower(),
+                func.lower(AiProviderConfig.display_name) == clean_name.lower(),
+            ),
+        )
+        .order_by(AiProviderConfig.id.asc())
+        .all()
+    )
 
     if body.is_default:
-        owner_filter = (
-            AiProviderConfig.user_id.is_(None)
-            if target_user_id is None
-            else AiProviderConfig.user_id == target_user_id
-        )
-        db.query(AiProviderConfig).filter(owner_filter).update(
+        db.query(AiProviderConfig).filter(visible_filter).update(
             {"is_default": False},
             synchronize_session=False,
         )
 
-    row = AiProviderConfig(
-        user_id=target_user_id,
-        provider_key=body.provider_key.strip() or "custom",
-        display_name=body.display_name.strip() or body.provider_key.strip(),
-        base_url=body.base_url.strip(),
-        api_key=(body.api_key or "").strip(),
-        models_json=json.dumps(body.models or []),
-        is_default=body.is_default,
-        enabled=body.enabled,
-    )
-    db.add(row)
+    if matching_rows:
+        preferred = next((r for r in matching_rows if r.user_id == target_user_id), matching_rows[0])
+        row = preferred
+        for dup in matching_rows:
+            if dup.id != row.id:
+                if not row.api_key and dup.api_key:
+                    row.api_key = dup.api_key
+                db.delete(dup)
+
+        row.user_id = target_user_id
+        row.provider_key = clean_key
+        row.display_name = clean_name
+        row.base_url = clean_url or row.base_url
+        if clean_api_key and "***" not in clean_api_key:
+            row.api_key = clean_api_key
+        if body.models is not None:
+            row.models_json = json.dumps(body.models)
+        row.is_default = body.is_default
+        row.enabled = body.enabled
+        row.updated_at = datetime.now(timezone.utc)
+    else:
+        row = AiProviderConfig(
+            user_id=target_user_id,
+            provider_key=clean_key,
+            display_name=clean_name,
+            base_url=clean_url,
+            api_key=clean_api_key if "***" not in clean_api_key else "",
+            models_json=json.dumps(body.models or []),
+            is_default=body.is_default,
+            enabled=body.enabled,
+        )
+        db.add(row)
+
     db.commit()
     db.refresh(row)
 
@@ -570,7 +613,7 @@ def update_provider(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Update an existing LLM provider configuration and synchronize active catalogs."""
+    """Update an existing LLM provider configuration in place without creating duplicate entries."""
     row = db.query(AiProviderConfig).filter(AiProviderConfig.id == provider_id).first()
     if not row:
         raise HTTPException(status_code=404, detail="Provider configuration not found")
@@ -585,46 +628,77 @@ def update_provider(
             detail="Only administrators can save public shared provider configurations",
         )
 
-    # Non-admin edits against a public provider fork into a personal copy without altering shared rows.
-    if row.user_id is None and (body.scope == "personal" or not is_admin):
-        existing_personal = (
-            db.query(AiProviderConfig)
-            .filter(
-                AiProviderConfig.user_id == current_user.id,
-                AiProviderConfig.provider_key == row.provider_key,
-            )
-            .first()
+    clean_key = body.provider_key.strip() or row.provider_key
+    clean_name = body.display_name.strip() or row.display_name
+
+    if is_admin:
+        target_user_id = None if body.scope == "public" else current_user.id
+        row.user_id = target_user_id
+        visible_filter = or_(
+            AiProviderConfig.user_id == current_user.id,
+            AiProviderConfig.user_id.is_(None),
         )
-        if existing_personal:
-            row = existing_personal
-        else:
-            row = AiProviderConfig(
-                user_id=current_user.id,
-                provider_key=row.provider_key,
-                display_name=body.display_name.strip() or row.display_name,
-                base_url=body.base_url.strip() or row.base_url,
-                api_key="",
-                models_json=row.models_json,
-                is_default=body.is_default,
-                enabled=body.enabled,
+    else:
+        if row.user_id is None:
+            existing_personal = (
+                db.query(AiProviderConfig)
+                .filter(
+                    AiProviderConfig.user_id == current_user.id,
+                    or_(
+                        func.lower(AiProviderConfig.provider_key) == clean_key.lower(),
+                        func.lower(AiProviderConfig.display_name) == clean_name.lower(),
+                    ),
+                )
+                .first()
             )
-            db.add(row)
+            if existing_personal:
+                row = existing_personal
+            else:
+                row = AiProviderConfig(
+                    user_id=current_user.id,
+                    provider_key=clean_key,
+                    display_name=clean_name,
+                    base_url=body.base_url.strip() or row.base_url,
+                    api_key="",
+                    models_json=row.models_json,
+                    is_default=body.is_default,
+                    enabled=body.enabled,
+                )
+                db.add(row)
+                db.flush()
+        visible_filter = AiProviderConfig.user_id == current_user.id
+
+    # Merge and clean up any duplicate provider entries sharing the same key or display name.
+    duplicate_rows = (
+        db.query(AiProviderConfig)
+        .filter(
+            visible_filter,
+            AiProviderConfig.id != row.id,
+            or_(
+                func.lower(AiProviderConfig.provider_key) == clean_key.lower(),
+                func.lower(AiProviderConfig.display_name) == clean_name.lower(),
+            ),
+        )
+        .all()
+    )
+    for dup in duplicate_rows:
+        if not row.api_key and dup.api_key:
+            row.api_key = dup.api_key
+        db.delete(dup)
 
     if body.is_default:
-        owner_filter = (
-            AiProviderConfig.user_id.is_(None)
-            if row.user_id is None
-            else AiProviderConfig.user_id == row.user_id
-        )
-        db.query(AiProviderConfig).filter(owner_filter).update(
+        db.query(AiProviderConfig).filter(
+            visible_filter,
+            AiProviderConfig.id != row.id,
+        ).update(
             {"is_default": False},
             synchronize_session=False,
         )
 
-    row.provider_key = body.provider_key.strip() or row.provider_key
-    row.display_name = body.display_name.strip() or row.display_name
+    row.provider_key = clean_key
+    row.display_name = clean_name
     row.base_url = body.base_url.strip() or row.base_url
-    if body.api_key is not None and "***" not in body.api_key:
+    if body.api_key is not None and body.api_key.strip() and "***" not in body.api_key:
         row.api_key = body.api_key.strip()
     if body.models is not None:
         row.models_json = json.dumps(body.models)
