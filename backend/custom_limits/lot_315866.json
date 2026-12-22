@@ -1,0 +1,147 @@
+[
+  {
+    "item_name": "OS_INTB",
+    "ll_new": -0.7885,
+    "ul_new": -0.5885
+  },
+  {
+    "item_name": "OS_SNK_CTL",
+    "ll_new": -0.725,
+    "ul_new": -0.525
+  },
+  {
+    "item_name": "OS_CC1",
+    "ll_new": -0.718,
+    "ul_new": -0.518
+  },
+  {
+    "item_name": "OS_SRC_CUR",
+    "ll_new": -0.7294,
+    "ul_new": -0.5294
+  },
+  {
+    "item_name": "OS_CC2",
+    "ll_new": -0.7181,
+    "ul_new": -0.5181
+  },
+  {
+    "item_name": "OS_VDDIO",
+    "ll_new": -0.7048,
+    "ul_new": -0.5048
+  },
+  {
+    "item_name": "OS_CESD",
+    "ll_new": -0.5416,
+    "ul_new": -0.3416
+  },
+  {
+    "item_name": "OS_CC2_SYS",
+    "ll_new": -0.7003,
+    "ul_new": -0.5003
+  },
+  {
+    "item_name": "OS_SBU1",
+    "ll_new": -0.7187,
+    "ul_new": -0.5187
+  },
+  {
+    "item_name": "OS_LDO3V3",
+    "ll_new": -0.631,
+    "ul_new": -0.431
+  },
+  {
+    "item_name": "OS_SBU2",
+    "ll_new": -0.7184,
+    "ul_new": -0.5184
+  },
+  {
+    "item_name": "OS_FRS_EN",
+    "ll_new": -0.7306,
+    "ul_new": -0.5306
+  },
+  {
+    "item_name": "OS_SBU1_OUT",
+    "ll_new": -0.7016,
+    "ul_new": -0.5016
+  },
+  {
+    "item_name": "OS_GATE_HV",
+    "ll_new": -0.835,
+    "ul_new": -0.535
+  },
+  {
+    "item_name": "AMR_PRE_CC2",
+    "ll_new": 4,
+    "ul_new": 8
+  },
+  {
+    "item_name": "AMR_VBUS",
+    "ll_new": 700,
+    "ul_new": 1360
+  },
+  {
+    "item_name": "AMR_CC2",
+    "ll_new": 44.7092,
+    "ul_new": 69.177
+  },
+  {
+    "item_name": "AMR_PST_CC2",
+    "ll_new": -1.9556,
+    "ul_new": 13.9907
+  },
+  {
+    "item_name": "AMR_PRE_CC2_SYS",
+    "ll_new": 0.2175,
+    "ul_new": 13.9964
+  },
+  {
+    "item_name": "AMR_V5V",
+    "ll_new": -1447.6086,
+    "ul_new": 1467.9857
+  },
+  {
+    "item_name": "AMR_PST_CC2_SYS",
+    "ll_new": 0.2219,
+    "ul_new": 13.9827
+  },
+  {
+    "item_name": "TRIM_OSC_POST",
+    "ll_new": 14,
+    "ul_new": 18
+  },
+  {
+    "item_name": "IQ_STBY_VIN3V3",
+    "ll_new": 60,
+    "ul_new": 95
+  },
+  {
+    "item_name": "IQ_VCONN_V5V_CC2",
+    "ll_new": 30,
+    "ul_new": 63
+  },
+  {
+    "item_name": "VBUS_OV_6P2V",
+    "ll_new": 6.02,
+    "ul_new": 6.38
+  },
+  {
+    "item_name": "RDS_ON_CC2",
+    "ll_new": 0.4247,
+    "ul_new": 4.7404
+  },
+  {
+    "item_name": "RON_10_SBU1",
+    "ll_new": 5,
+    "ul_new": 15.9
+  },
+  {
+    "item_name": "RON_10_SBU2",
+    "ll_new": 5,
+    "ul_new": 15.9
+  },
+  {
+    "item_name": "TR_VCONN1",
+    "ll_new": 0.5,
+    "ul_new": 3
+  }
+]

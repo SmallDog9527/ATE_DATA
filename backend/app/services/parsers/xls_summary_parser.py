@@ -19,6 +19,7 @@ def _canonical_osat_name(raw_name: str) -> str:
         "ucd": "UCD",
         "cmc": "CMC",
         "chipex": "Chipex",
+        "fhec": "FHEC",
     }
     return mapping.get(s.lower(), s)
 
@@ -137,6 +138,14 @@ def parse_and_save_xls_summary(
     except Exception as e:
         print(f"[xls_summary_parser] Error checking UCD: {e}")
 
+    # 1.7 Auto-detection check for FHEC (first sheet named 'INFO' with the FHEC header row)
+    is_fhec = False
+    try:
+        from app.services.parsers.fhec_summary_parser import is_fhec_summary
+        is_fhec = is_fhec_summary(filepath)
+    except Exception as e:
+        print(f"[xls_summary_parser] Error checking FHEC format: {e}")
+
     # 2. Determine parser name based on auto-detection or fallback to osat_name
     name = str(osat_name).strip().lower()
     if name == "htks":
@@ -149,6 +158,9 @@ def parse_and_save_xls_summary(
     elif is_ucd:
         print("[xls_summary_parser] Auto-detected UCD Format (has Cust: HMC in first sheet)")
         name = "ucd"
+    elif is_fhec:
+        print("[xls_summary_parser] Auto-detected FHEC Format (has 'INFO' sheet with FHEC header row)")
+        name = "fhec"
     elif "Bin_Summary" in sheet_names:
         # Resolve Chipmore vs LBS based on column headers inside Bin_Summary sheet
         is_lbs = True
@@ -212,7 +224,7 @@ def parse_and_save_xls_summary(
             name = "ksht"
 
     # Fallback to filename-based detection if sheet detection didn't resolve it
-    if name not in ("lbs", "ksht", "chipmore", "Chipmore", "ucd", "chipex"):
+    if name not in ("lbs", "ksht", "chipmore", "Chipmore", "ucd", "chipex", "fhec"):
         filename_lower = os.path.basename(filepath).lower()
         if "lbs" in filename_lower:
             print("[xls_summary_parser] Auto-detected LBS via filename")
@@ -226,6 +238,9 @@ def parse_and_save_xls_summary(
         elif "chipex" in filename_lower:
             print("[xls_summary_parser] Auto-detected Chipex via filename")
             name = "chipex"
+        elif "fhec" in filename_lower:
+            print("[xls_summary_parser] Auto-detected FHEC via filename")
+            name = "fhec"
 
     preserve_ftp_osat = bool(from_ftp or (user_id is None and osat_name))
     ftp_osat_label = _canonical_osat_name(osat_name)
@@ -270,6 +285,10 @@ def parse_and_save_xls_summary(
         from app.services.parsers.ksht_summary_parser import parse_and_save_ksht_summary
         target_osat = ftp_osat_label if preserve_ftp_osat else "HTKS"
         return parse_and_save_ksht_summary(filepath, db, user_id, osat_name=target_osat)
+    elif name == "fhec":
+        from app.services.parsers.fhec_summary_parser import parse_and_save_fhec_summary
+        target_osat = ftp_osat_label if preserve_ftp_osat else "FHEC"
+        return parse_and_save_fhec_summary(filepath, db, user_id, osat_name=target_osat)
     elif name == "lbs":
         from app.services.parsers.lbs_summary_parser import parse_and_save_lbs_summary
         target_osat = ftp_osat_label if preserve_ftp_osat else "LBS"

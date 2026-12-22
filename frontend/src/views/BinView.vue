@@ -189,6 +189,7 @@
               <template v-if="detailFilterFirst !== null && detailFilterFirst !== ''">首次 <b>Bin{{ detailFilterFirst }}</b></template>
               <template v-if="(detailFilterFirst !== null && detailFilterFirst !== '') && (detailFilterLast !== null && detailFilterLast !== '')"> → </template>
               <template v-if="detailFilterLast !== null && detailFilterLast !== ''">末次 <b>Bin{{ detailFilterLast }}</b></template>
+              <template v-if="detailCoordFilter">坐标联动 <b>({{ detailCoordFilter.x }}, {{ detailCoordFilter.y }})</b></template>
               <span class="transfer-count">（共 {{ filteredRetestDetails.length }} 颗，颜色按末次Bin显示）</span>
             </span>
           </div>
@@ -260,6 +261,63 @@
           <span class="total-item same" v-if="retestData.totals.fail_to_fail_same != null">➖ Fail不变: {{ retestData.totals.fail_to_fail_same }}个</span>
           <span class="total-item same">➖ Pass→Pass: {{ retestData.totals.pass_to_pass }}个</span>
           <span class="total-item">总复测Die: {{ retestData.totals.total_retest_dies }}个</span>
+          <span
+            v-if="(retestData.totals?.unretested_fail ?? 0) > 0"
+            class="total-item warn unretested-badge"
+            @click="unretestedExpanded = !unretestedExpanded"
+            :title="unretestedExpanded ? '点击收起未复测Fail详情' : '点击展开未复测Fail分布与坐标明细'"
+          >
+            ⚠️ 未复测Fail: {{ retestData.totals.unretested_fail }}个<template v-if="unretestedSummaryText"> ({{ unretestedSummaryText }})</template>
+            <span class="unretested-toggle">{{ unretestedExpanded ? '▲' : '▼' }}</span>
+          </span>
+        </div>
+
+        <!-- 未复测Fail详情（折叠） -->
+        <div v-if="unretestedExpanded && (retestData.unretested_summary?.length || 0) > 0" class="unretested-panel">
+          <div class="retest-tables">
+            <div class="retest-table-wrap">
+              <div class="table-title unretested-panel-title">未复测Fail Bin汇总（仅测试1次）</div>
+              <table class="retest-table">
+                <thead>
+                  <tr>
+                    <th>Bin</th>
+                    <th>Bin名称</th>
+                    <th>数量</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="u in retestData.unretested_summary" :key="u.bin" class="row-warn">
+                    <td>Bin{{ u.bin }}</td>
+                    <td>{{ getBinName(u.bin) }}</td>
+                    <td>{{ u.count }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="retest-table-wrap">
+              <div class="table-title unretested-panel-title">未复测Fail坐标明细（共 {{ retestData.unretested_details?.length || 0 }} 条）</div>
+              <div style="max-height:220px;overflow-y:auto">
+                <table class="retest-table">
+                  <thead>
+                    <tr>
+                      <th>X</th>
+                      <th>Y</th>
+                      <th>Site</th>
+                      <th>Bin</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="d in retestData.unretested_details" :key="`unretest-${d.x}-${d.y}`">
+                      <td>{{ d.x }}</td>
+                      <td>{{ d.y }}</td>
+                      <td>Site{{ d.site }}</td>
+                      <td>Bin{{ d.bin }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- 转移汇总表 -->
@@ -267,7 +325,11 @@
           <div class="retest-table-wrap">
             <div class="table-title">
               <span>Bin转移汇总</span>
-              <span v-if="(summaryFilterFrom != null && summaryFilterFrom !== '') || (summaryFilterTo != null && summaryFilterTo !== '')" class="filter-tip">
+              <span v-if="detailCoordFilter" class="filter-tip">
+                (坐标联动 {{ detailCoordFilter.x }},{{ detailCoordFilter.y }})
+                <a href="javascript:;" class="clear-link" @click="clearDetailFilter">显示全部</a>
+              </span>
+              <span v-else-if="(summaryFilterFrom != null && summaryFilterFrom !== '') || (summaryFilterTo != null && summaryFilterTo !== '')" class="filter-tip">
                 (已筛选: {{ filteredRetestSummary.length }}/{{ sortedRetestSummary.length }})
                 <a href="javascript:;" class="clear-link" @click="clearSummaryFilter">重置</a>
               </span>
@@ -347,7 +409,11 @@
           <div class="retest-table-wrap">
             <div class="table-title">
               <span>逐坐标明细（共 {{ filteredRetestDetails.length }} 条）</span>
-              <span v-if="(detailFilterFirst != null && detailFilterFirst !== '') || (detailFilterLast != null && detailFilterLast !== '')" class="filter-tip">
+              <span v-if="detailCoordFilter" class="filter-tip">
+                (坐标联动 {{ detailCoordFilter.x }},{{ detailCoordFilter.y }})
+                <a href="javascript:;" class="clear-link" @click="clearDetailFilter">显示全部</a>
+              </span>
+              <span v-else-if="(detailFilterFirst != null && detailFilterFirst !== '') || (detailFilterLast != null && detailFilterLast !== '')" class="filter-tip">
                 (已筛选
                 <template v-if="detailFilterFirst != null && detailFilterFirst !== ''">首次: Bin{{ detailFilterFirst }}</template>
                 <template v-if="detailFilterLast != null && detailFilterLast !== ''"> 末次: Bin{{ detailFilterLast }}</template>)
@@ -358,7 +424,7 @@
               <table class="retest-table">
                 <thead>
                   <tr>
-                    <th>X</th><th>Y</th><th>首次Site</th><th>首次Bin</th><th>末次Site</th><th>末次Bin</th><th>复测次数</th><th>Site变化</th>
+                    <th>X</th><th>Y</th><th>首次Site</th><th>首次Bin</th><th>末次Site</th><th>末次Bin</th><th>复测次数</th><th>Site变化</th><th>前后失效数据对比</th>
                   </tr>
                   <tr class="filter-row">
                     <th></th><th></th><th></th>
@@ -390,11 +456,12 @@
                         title="清空明细筛选"
                       >清空</button>
                     </th>
+                    <th></th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-if="filteredRetestDetails.length === 0">
-                    <td colspan="8" style="color: #999; padding: 12px;">无匹配的坐标明细</td>
+                    <td colspan="9" style="color: #999; padding: 12px;">无匹配的坐标明细</td>
                   </tr>
                   <tr v-else v-for="d in filteredRetestDetails" :key="`${d.x}-${d.y}`"
                     :class="directionClass(getDirection(d.first_bin, d.last_bin), d.first_bin === d.last_bin)">
@@ -406,9 +473,58 @@
                     <td>Bin{{ d.last_bin }}</td>
                     <td>{{ d.retest_count }}</td>
                     <td>{{ d.site_changed ? '✓' : '' }}</td>
+                    <td>
+                      <button
+                        class="fail-compare-btn"
+                        :class="{ active: failCompare.visible && failCompare.x === d.x && failCompare.y === d.y }"
+                        @click.stop="openFailCompare(d)"
+                        title="查看该坐标各次测试的失效数据对比"
+                      >对比</button>
+                    </td>
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 失效数据对比明细（点击逐坐标明细"对比"后显示） -->
+        <div v-if="failCompare.visible" class="fail-compare-panel">
+          <div class="table-title fail-compare-title">
+            <span>失效数据对比明细（X: {{ failCompare.x }}, Y: {{ failCompare.y }}）<template v-if="failCompare.runs.length > 0"> · 共 {{ failCompare.runs.length }} 次测试</template></span>
+            <button type="button" class="fail-compare-close" @click="closeFailCompare" title="收起对比明细">×</button>
+          </div>
+          <div v-if="failCompare.loading" class="fail-compare-loading">加载中...</div>
+          <div v-else-if="failCompare.runs.length === 0" class="fail-compare-loading">该坐标无测试记录</div>
+          <div v-else class="fail-compare-runs">
+            <div v-for="r in failCompare.runs" :key="r.run_index" class="fail-compare-run">
+              <div class="fail-compare-run-title">
+                <span class="fail-compare-run-tag">第{{ r.run_index }}次</span>
+                <span>Site{{ r.site ?? '-' }}</span>
+                <span>Bin{{ r.soft_bin ?? '-' }}</span>
+                <span :class="r.pass ? 'fail-compare-pass' : 'fail-compare-fail'">{{ r.pass ? 'Pass' : 'Fail' }}</span>
+                <span class="fail-compare-count">失效 {{ r.fails.length }} 项</span>
+              </div>
+              <table v-if="r.fails.length > 0" class="retest-table fail-compare-table">
+                <thead>
+                  <tr>
+                    <th>编号</th><th>参数名</th><th>值</th><th>LL</th><th>UL</th><th>超限</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="f in r.fails" :key="f.item_name">
+                    <td>{{ f.item_number ?? '-' }}</td>
+                    <td class="fail-compare-name" :title="f.item_name">{{ f.item_name }}</td>
+                    <td class="fail-compare-val">{{ fmtFailVal(f.value) }}</td>
+                    <td>{{ f.lower_limit != null ? fmtFailVal(f.lower_limit) : '-' }}</td>
+                    <td>{{ f.upper_limit != null ? fmtFailVal(f.upper_limit) : '-' }}</td>
+                    <td>
+                      <span :class="f.fail_type === 'over' ? 'fail-over' : 'fail-under'">{{ f.fail_type === 'over' ? '↑ 超上限' : '↓ 超下限' }}</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div v-else class="fail-compare-nofail">无失效项（Pass）</div>
             </div>
           </div>
         </div>
@@ -518,6 +634,19 @@ const selectedBin = ref<number | null>(null)
 const binSortOrder = ref<'asc' | 'desc' | ''>('')
 const retestData = ref<any>(null)
 const retestExpanded = ref(false)
+const unretestedExpanded = ref(false)
+
+const unretestedSummaryText = computed(() => {
+  const list = retestData.value?.unretested_summary
+  if (!Array.isArray(list) || list.length === 0) return ''
+  const top = list.slice(0, 3).map((u: any) => `Bin${u.bin}: ${u.count}`).join(', ')
+  return list.length > 3 ? `${top} 等${list.length}个Bin` : top
+})
+
+function getBinName(binNum: number): string {
+  const found = binData.value?.bins?.find((b: any) => Number(b.bin_number) === Number(binNum))
+  return found?.bin_name || '-'
+}
 const hasCoords = ref(false)
 const binDetailVisible = ref(false)
 const binDetailNum = ref(0)
@@ -807,6 +936,9 @@ const summaryFilterTo = ref<number | string | null>(null)
 const detailFilterFirst = ref<number | string | null>(null)
 const detailFilterLast = ref<number | string | null>(null)
 
+// 坐标联动筛选（Bin Map 双击联动，三项内容仅显示该坐标）
+const detailCoordFilter = ref<{ x: number; y: number } | null>(null)
+
 const filteredRetestSummary = computed(() => {
   let list = sortedRetestSummary.value
   if (summaryFilterFrom.value !== null && summaryFilterFrom.value !== '') {
@@ -816,6 +948,17 @@ const filteredRetestSummary = computed(() => {
   if (summaryFilterTo.value !== null && summaryFilterTo.value !== '') {
     const toVal = Number(summaryFilterTo.value)
     list = list.filter(s => s.to_bin === toVal)
+  }
+  // 坐标联动：汇总仅显示该坐标的首末Bin转移行（什么Bin转到什么Bin）
+  if (detailCoordFilter.value) {
+    const coordDetail = (retestData.value?.details || []).find(
+      (d: any) => d.x === detailCoordFilter.value!.x && d.y === detailCoordFilter.value!.y
+    )
+    if (coordDetail) {
+      list = list.filter(s => s.from_bin === coordDetail.first_bin && s.to_bin === coordDetail.last_bin)
+    } else {
+      list = []
+    }
   }
   return list
 })
@@ -830,6 +973,10 @@ const filteredRetestDetails = computed(() => {
   if (detailFilterLast.value !== null && detailFilterLast.value !== '') {
     const lastVal = Number(detailFilterLast.value)
     list = list.filter((d: any) => d.last_bin === lastVal)
+  }
+  // 坐标联动：明细仅显示该坐标
+  if (detailCoordFilter.value) {
+    list = list.filter((d: any) => d.x === detailCoordFilter.value!.x && d.y === detailCoordFilter.value!.y)
   }
   return list
 })
@@ -846,6 +993,7 @@ function isTransferSelected(s: { from_bin: number; to_bin: number }): boolean {
 }
 
 const isTransferFilterActive = computed(() => {
+  // 注意：坐标联动不触发转移视图，地图保持原本视图 + 聚光灯高亮双击的Die
   return (
     (detailFilterFirst.value !== null && detailFilterFirst.value !== '') ||
     (detailFilterLast.value !== null && detailFilterLast.value !== '')
@@ -857,6 +1005,11 @@ function filterDetailsBySummary(s: { from_bin: number; to_bin: number }) {
     detailFilterFirst.value = null
     detailFilterLast.value = null
   } else {
+    // 用户手动点选转移行时解除坐标联动，按所选转移筛选
+    if (detailCoordFilter.value) {
+      detailCoordFilter.value = null
+      closeFailCompare()
+    }
     detailFilterFirst.value = s.from_bin
     detailFilterLast.value = s.to_bin
     nextTick(() => {
@@ -871,6 +1024,112 @@ function filterDetailsBySummary(s: { from_bin: number; to_bin: number }) {
 function clearDetailFilter() {
   detailFilterFirst.value = null
   detailFilterLast.value = null
+  if (detailCoordFilter.value) {
+    detailCoordFilter.value = null
+    closeFailCompare()
+    // 联动清除时同步清掉聚光灯高亮（detailCoordFilter 的 watch 会触发地图重绘）
+    clearLocatedCoord(false)
+  }
+}
+
+// ── 失效数据对比（逐坐标明细"对比"按钮） ──────────────────
+const failCompare = ref<{
+  visible: boolean
+  loading: boolean
+  x: number | null
+  y: number | null
+  runs: any[]
+}>({ visible: false, loading: false, x: null, y: null, runs: [] })
+
+function closeFailCompare() {
+  failCompare.value.visible = false
+}
+
+async function openFailCompare(d: { x: number; y: number }) {
+  // 点击同一坐标再次点击 = 收起
+  if (failCompare.value.visible && failCompare.value.x === d.x && failCompare.value.y === d.y) {
+    closeFailCompare()
+    return
+  }
+  failCompare.value = {
+    visible: true,
+    loading: true,
+    x: d.x,
+    y: d.y,
+    runs: [],
+  }
+  try {
+    const res: any = await api.get(`/analysis/lot/${lotId.value}/coord_fail_compare`, {
+      params: { x: d.x, y: d.y, sites: getSitesParam() }
+    })
+    // 加载期间目标坐标变化时丢弃过期响应
+    if (failCompare.value.x === d.x && failCompare.value.y === d.y) {
+      failCompare.value.runs = Array.isArray(res?.runs) ? res.runs : []
+      failCompare.value.loading = false
+    }
+  } catch (e) {
+    console.error('Failed to fetch coord fail compare:', e)
+    failCompare.value.loading = false
+  }
+}
+
+function fmtFailVal(val: number | null | undefined): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return '-'
+  if (Math.abs(val - Math.round(val)) < 1e-9) return String(Math.round(val))
+  return val.toFixed(4)
+}
+
+// ── Bin Map 双击联动：复测分析三项内容聚焦该坐标 ──────────
+function onBinMapDoubleClick(evt: MouseEvent) {
+  const canvas = binMapCanvas.value
+  if (!canvas || !binMapDies.length) return
+
+  const rect = canvas.getBoundingClientRect()
+  const scaleX = canvas.width / rect.width
+  const scaleY = canvas.height / rect.height
+  const mx = (evt.clientX - rect.left) * scaleX
+  const my = (evt.clientY - rect.top) * scaleY
+
+  let found: typeof binMapDies[number] | null = null
+  for (const die of binMapDies) {
+    if (mx >= die.px && mx <= die.px + die.width && my >= die.py && my <= die.py + die.height) {
+      found = die
+      break
+    }
+  }
+  if (!found) return
+
+  // 双击同一坐标 = 取消联动（clearDetailFilter 内会同步清聚光灯并重绘地图）
+  if (detailCoordFilter.value && detailCoordFilter.value.x === found.x && detailCoordFilter.value.y === found.y) {
+    clearDetailFilter()
+    return
+  }
+
+  // 展开复测分析（watch 会自动懒加载 retestData，computed 随数据到达自动刷新）
+  retestExpanded.value = true
+
+  // 设置坐标联动：Bin筛选清空避免冲突，明细/汇总/失效对比均仅显示该坐标
+  detailFilterFirst.value = null
+  detailFilterLast.value = null
+  detailCoordFilter.value = { x: found.x, y: found.y }
+
+  // 回填坐标输入框并聚光灯高亮该Die
+  mapCoordX.value = String(found.x)
+  mapCoordY.value = String(found.y)
+  mapCoordError.value = ''
+  locatedCoord.value = { x: found.x, y: found.y }
+  renderBinMap()
+
+  // 同步加载该坐标的失效数据对比明细
+  openFailCompare({ x: found.x, y: found.y })
+
+  // 滚动到复测分析区域，便于查看联动结果
+  nextTick(() => {
+    const sectionEl = document.querySelector('.retest-section')
+    if (sectionEl) {
+      sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  })
 }
 
 function clearSummaryFilter() {
@@ -1021,6 +1280,11 @@ watch([detailFilterFirst, detailFilterLast], () => {
   renderBinMap()
 })
 
+// 坐标联动变化时同步刷新地图（转移高亮/聚光灯）
+watch(detailCoordFilter, () => {
+  renderBinMap()
+})
+
 // ── Bin Map ───────────────────────────────────────────
 function renderBinMap() {
   const canvas = binMapCanvas.value
@@ -1060,6 +1324,7 @@ function renderBinMap() {
   if (!(canvas as any)._binMapBound) {
     canvas.onmousemove = onBinMapMouseMove
     canvas.onmouseleave = onBinMapMouseLeave
+    canvas.ondblclick = onBinMapDoubleClick
     ;(canvas as any)._binMapBound = true
   }
 
@@ -2409,6 +2674,13 @@ border: 1px solid #f0f0f0;
 .total-item.pass { background: #f6ffed; color: #52c41a; }
 .total-item.fail { background: #fff2f0; color: #ff4d4f; }
 .total-item.change { background: #fff7e6; color: #fa8c16; }
+.total-item.warn { background: #fffbe6; color: #d46b08; border: 1px solid #ffe58f; }
+.unretested-badge { cursor: pointer; user-select: none; transition: background 0.15s; }
+.unretested-badge:hover { background: #fff1b8; }
+.unretested-toggle { margin-left: 4px; font-size: 10px; }
+.unretested-panel { background: #fffdf5; border-bottom: 1px solid #f0f0f0; }
+.unretested-panel-title { color: #ad4e00; }
+.row-warn { background: #fffbe6; }
 
 .retest-tables {
   display: flex;
@@ -2466,6 +2738,96 @@ border: 1px solid #f0f0f0;
   outline: none;
   border-color: #40a9ff;
   box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+}
+
+/* 失效数据对比 */
+.fail-compare-btn {
+  padding: 1px 10px;
+  font-size: 11px;
+  border: 1px solid #1890ff;
+  border-radius: 3px;
+  background: #fff;
+  color: #1890ff;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.fail-compare-btn:hover { background: #e6f7ff; }
+.fail-compare-btn.active {
+  background: #1890ff;
+  color: #fff;
+}
+
+.fail-compare-panel {
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  background: #fafcff;
+  border: 1px solid #d6e9ff;
+  border-radius: 6px;
+}
+.fail-compare-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  color: #1c5fa8;
+}
+.fail-compare-close {
+  border: none;
+  background: transparent;
+  color: #999;
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+.fail-compare-close:hover { color: #ff4d4f; }
+
+.fail-compare-loading { color: #999; font-size: 12px; padding: 8px 0; }
+
+.fail-compare-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fail-compare-run {
+  border: 1px solid #eef2f7;
+  border-radius: 4px;
+  background: #fff;
+  padding: 6px 8px;
+}
+.fail-compare-run-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 4px;
+}
+.fail-compare-run-tag {
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: #e6f4ff;
+  color: #0958ad;
+}
+.fail-compare-pass { color: #52c41a; }
+.fail-compare-fail { color: #ff4d4f; }
+.fail-compare-count { color: #999; font-weight: normal; }
+
+.fail-compare-table { table-layout: fixed; }
+.fail-compare-name {
+  text-align: left !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: monospace;
+}
+.fail-compare-val { color: #ff4d4f; font-weight: 600; font-family: monospace; }
+.fail-over { color: #ff4d4f; }
+.fail-under { color: #fa8c16; }
+.fail-compare-nofail {
+  color: #52c41a;
+  font-size: 12px;
+  padding: 4px 0;
 }
 
 .status-cell {

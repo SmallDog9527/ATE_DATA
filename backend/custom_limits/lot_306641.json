@@ -1,0 +1,172 @@
+[
+  {
+    "item_name": "Rdson_QRB",
+    "ll_new": -14.2895,
+    "ul_new": 25.3586
+  },
+  {
+    "item_name": "Rdson_QCH1",
+    "ll_new": 0.0071,
+    "ul_new": 25.6354
+  },
+  {
+    "item_name": "Rdson_QCH2",
+    "ll_new": -4.6104,
+    "ul_new": 32.731
+  },
+  {
+    "item_name": "Rqrb_iin_ocp_th",
+    "ll_new": 124.3298,
+    "ul_new": 125.3399
+  },
+  {
+    "item_name": "Ron_BYP",
+    "ll_new": 11.9892,
+    "ul_new": 17.2482
+  },
+  {
+    "item_name": "Rdson_QRB_3A",
+    "ll_new": 5.2018,
+    "ul_new": 6.2688
+  },
+  {
+    "item_name": "Rdson_QCL_Vout",
+    "ll_new": 3.9989,
+    "ul_new": 4.0013
+  },
+  {
+    "item_name": "Rdson_QCL_Vcfl1",
+    "ll_new": 3.9854,
+    "ul_new": 3.9897
+  },
+  {
+    "item_name": "Rdson_QCL_Vcfl2",
+    "ll_new": 3.9967,
+    "ul_new": 3.9989
+  },
+  {
+    "item_name": "Rdson_QCL1",
+    "ll_new": 9.4698,
+    "ul_new": 11.2741
+  },
+  {
+    "item_name": "Rdson_QCL2",
+    "ll_new": 9.5957,
+    "ul_new": 10.9761
+  },
+  {
+    "item_name": "Rdson_QDH_Vout",
+    "ll_new": 3.9989,
+    "ul_new": 4.0012
+  },
+  {
+    "item_name": "Rdson_QDH_Vcfl1",
+    "ll_new": 3.9849,
+    "ul_new": 3.9886
+  },
+  {
+    "item_name": "Rdson_QDH_Vcfl2",
+    "ll_new": 3.9964,
+    "ul_new": 3.999
+  },
+  {
+    "item_name": "Rdson_QDH1",
+    "ll_new": 9.5045,
+    "ul_new": 11.4465
+  },
+  {
+    "item_name": "Rdson_QDH2",
+    "ll_new": 9.6207,
+    "ul_new": 11.1696
+  },
+  {
+    "item_name": "Rdson_QDL_Vcfl1",
+    "ll_new": 0.0062,
+    "ul_new": 0.0079
+  },
+  {
+    "item_name": "Rdson_QDL_Vcfl2",
+    "ll_new": 0.0062,
+    "ul_new": 0.0079
+  },
+  {
+    "item_name": "Rdson_QDL1",
+    "ll_new": 6.5194,
+    "ul_new": 8.2713
+  },
+  {
+    "item_name": "Rdson_QDL2",
+    "ll_new": 6.4909,
+    "ul_new": 8.3024
+  },
+  {
+    "item_name": "Rdson_BST1",
+    "ll_new": 27.0674,
+    "ul_new": 29.4839
+  },
+  {
+    "item_name": "Rdson_BST2",
+    "ll_new": -0.9026,
+    "ul_new": 57.6866
+  },
+  {
+    "item_name": "Rdson_PMID",
+    "ll_new": 41.6622,
+    "ul_new": 45.9946
+  },
+  {
+    "item_name": "Rdson_PMID_Strong",
+    "ll_new": 599.4251,
+    "ul_new": 697.4875
+  },
+  {
+    "item_name": "Rdis_Cfly1",
+    "ll_new": 316.1548,
+    "ul_new": 356.8103
+  },
+  {
+    "item_name": "Rdis_Cfly2",
+    "ll_new": 316.4115,
+    "ul_new": 356.7088
+  },
+  {
+    "item_name": "Rin_BATPN",
+    "ll_new": 2.0107,
+    "ul_new": 2.7166
+  },
+  {
+    "item_name": "Rpd_VBUS",
+    "ll_new": 388.1746,
+    "ul_new": 404.6288
+  },
+  {
+    "item_name": "Rpd_VIN",
+    "ll_new": 0.9743,
+    "ul_new": 1.1056
+  },
+  {
+    "item_name": "Rpu_LT_DP",
+    "ll_new": 2.4967,
+    "ul_new": 2.838
+  },
+  {
+    "item_name": "Rpu_LT_DM",
+    "ll_new": 2.4538,
+    "ul_new": 2.8027
+  },
+  {
+    "item_name": "Rpd_DM",
+    "ll_new": 94.4145,
+    "ul_new": 110.4104
+  },
+  {
+    "item_name": "QRB_Retest",
+    "ll_new": 5.192,
+    "ul_new": 5.7652
+  },
+  {
+    "item_name": "QRB_delta",
+    "ll_new": -0.0431,
+    "ul_new": 0.0829
+  }
+]

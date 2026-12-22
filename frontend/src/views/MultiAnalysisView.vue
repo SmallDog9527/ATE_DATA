@@ -125,12 +125,40 @@
             min="0"
           />
         </div>
-        <div class="option-group" v-if="options.mode === 'single'">
-          <label>Mean_limit</label>
-          <div class="radio-group row">
-            <label><input type="radio" v-model="options.mean_limit" value="show" /> Show</label>
-            <label><input type="radio" v-model="options.mean_limit" value="hide" /> Hide</label>
+
+        <div class="option-group" style="margin-top: 20px;">
+          <div
+            class="modify-limit-toggle"
+            @click="toggleModifyLimit"
+          >
+            <span>Modify_Limit</span>
+            <span>{{ options.modify_limit_enabled ? '▲' : '▼' }}</span>
           </div>
+          <template v-if="options.modify_limit_enabled">
+            <div style="margin-top: 8px;">
+              <label style="display: block; margin-bottom: 4px;">Implementation</label>
+              <select v-model="options.modify_limit_method">
+                <option value="nsigma">N-Sigma</option>
+              </select>
+            </div>
+            <div
+              v-if="options.modify_limit_method === 'nsigma'"
+              style="margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"
+            >
+              <span style="font-size: 12px; color: #555;">N =</span>
+              <input
+                v-model.number="options.modify_limit_n"
+                type="number"
+                min="1"
+                max="20"
+                step="0.5"
+                style="width: 60px;"
+              />
+              <button class="btn-export" style="padding: 3px 12px;" @click="applyNsigmaLimits">应用</button>
+              <button class="btn-export" style="width: 100%; margin-top: 16px; padding: 3px 12px; background-color: #faad14;" @click="restoreOriginalLimits">恢复原来</button>
+              <span v-if="modifyLimitStatus" style="width: 100%; font-size: 12px; color: #1890ff;">{{ modifyLimitStatus }}</span>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -193,9 +221,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch, defineComponent, h } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick, defineComponent, h } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AgGridVue } from 'ag-grid-vue3'
+import ExcelJS from 'exceljs'
+import { saveAs } from 'file-saver'
 import api from '@/api'
 import AiDataAnalysisPanel from '@/components/AiDataAnalysisPanel.vue'
 
@@ -248,7 +278,44 @@ const options = ref({
   mode: 'lot',
   delta_site: 3,
   mean_limit: 'show',
+  modify_limit_enabled: false,
+  modify_limit_method: 'nsigma',
+  modify_limit_n: 6,
 })
+
+const modifyLimitStatus = ref('')
+// Remember the mode / mean-limit choice from before Modify_Limit was opened,
+// so closing it restores the default statistics table the user had.
+let preModifyMode: string | null = null
+let preModifyMeanLimit: string | null = null
+
+function toggleModifyLimit() {
+  options.value.modify_limit_enabled = !options.value.modify_limit_enabled
+  handleModifyLimitToggle()
+}
+
+function handleModifyLimitToggle() {
+  if (options.value.modify_limit_enabled) {
+    if (preModifyMode === null) {
+      preModifyMode = options.value.mode
+      preModifyMeanLimit = options.value.mean_limit
+    }
+    // Clicking Modify_Limit switches to Single view with Mean_limit hidden
+    // so that the LL_new / UL_new columns become available.
+    options.value.mode = 'single'
+    options.value.mean_limit = 'hide'
+  } else if (preModifyMode !== null) {
+    // Closing Modify_Limit hides the new-limit columns and restores the
+    // default statistics table that was shown before.
+    options.value.mode = preModifyMode
+    options.value.mean_limit = preModifyMeanLimit || 'show'
+    preModifyMode = null
+    preModifyMeanLimit = null
+  } else {
+    options.value.mean_limit = 'show'
+  }
+  modifyLimitStatus.value = ''
+}
 
 const exporting = ref(false)
 const exportProgress = ref(0)
@@ -349,6 +416,10 @@ const gridData = computed(() => {
     upper_limit: p.upper_limit,
     comment: p.comment || '',
     lots: p.lots || {},
+    ll_new: p.ll_new ?? null,
+    ul_new: p.ul_new ?? null,
+    fail_new: p.fail_new ?? null,
+    yield_new: p.yield_new ?? null,
     ...(p.overall_stats || {})
   }))
 })
@@ -386,6 +457,7 @@ const defaultColDef = {
   resizable: true,
   sortable: true,
   filter: true,
+  floatingFilter: true,
   minWidth: 80,
   cellClassRules: {
     'cell-range-selected': (params: any) => isCellInSelectedRange(params.node?.rowIndex, params.column?.getColId?.())
@@ -436,7 +508,13 @@ const columnDefs = computed(() => {
     { headerName: 'Min', field: 'min_val', width: 100, valueFormatter: (p: any) => fmtNum(p.value), ...floatingFilterCol },
     { headerName: 'Max', field: 'max_val', width: 100, valueFormatter: (p: any) => fmtNum(p.value), ...floatingFilterCol },
     { headerName: 'Exec Qty', field: 'exec_qty', width: 90 },
-    { headerName: 'Failures', field: 'fail_count', width: 90 },
+    {
+      headerName: 'Failures',
+      field: 'fail_count',
+      width: 90,
+      filter: 'agNumberColumnFilter',
+      filterParams: { defaultOption: 'greaterThan' },
+    },
     {
       headerName: 'Fail Rate',
       field: 'fail_rate',
@@ -527,51 +605,113 @@ const columnDefs = computed(() => {
         { headerName: 'Stdev', field: 'stdev', width: 100, valueFormatter: (p: any) => fmtNum(p.value) },
       )
     } else {
+      // Single + Hide: show Mean / Stdev / CPK before the new-limit columns.
       baseDefs.push(
+        { headerName: 'Mean', field: 'mean', width: 100, valueFormatter: (p: any) => fmtNum(p.value) },
+        { headerName: 'Stdev', field: 'stdev', width: 100, valueFormatter: (p: any) => fmtNum(p.value) },
+        {
+          headerName: 'CPK',
+          field: 'cpk',
+          width: 90,
+          valueFormatter: (p: any) => fmtNum(p.value),
+          cellStyle: (p: any) => {
+            if (p.value === null || p.value === undefined) return {}
+            if (p.value < 1.0) return { color: 'red', fontWeight: 'bold' }
+            if (p.value < 1.33) return { color: 'orange' }
+            return {}
+          }
+        },
         {
           headerName: 'LL_new',
           field: 'll_new',
-          width: 100,
+          width: 110,
           editable: true,
           cellClass: 'editable-cell',
+          cellClassRules: {
+            'limit-original-cell': (p: any) => isOriginalLimitRow(p.data),
+            'limit-wider-cell': (p: any) => getLimitCompareState(p.data, 'll') === 1,
+            'limit-tighter-cell': (p: any) => getLimitCompareState(p.data, 'll') === -1,
+          },
           valueParser: (p: any) => p.newValue !== '' && p.newValue !== null ? Number(p.newValue) : null,
         },
         {
           headerName: 'UL_new',
           field: 'ul_new',
-          width: 100,
+          width: 110,
           editable: true,
           cellClass: 'editable-cell',
+          cellClassRules: {
+            'limit-original-cell': (p: any) => isOriginalLimitRow(p.data),
+            'limit-wider-cell': (p: any) => getLimitCompareState(p.data, 'ul') === 1,
+            'limit-tighter-cell': (p: any) => getLimitCompareState(p.data, 'ul') === -1,
+          },
           valueParser: (p: any) => p.newValue !== '' && p.newValue !== null ? Number(p.newValue) : null,
+        },
+        {
+          headerName: 'cpk_new',
+          field: 'cpk_new',
+          width: 90,
+          valueGetter: (p: any) => computeNewCpk(p.data),
+          valueFormatter: (p: any) => fmtNum(p.value),
+          cellStyle: (p: any) => {
+            if (p.value === null || p.value === undefined) return {}
+            if (p.value < 1.0) return { color: 'red', fontWeight: 'bold' }
+            if (p.value < 1.33) return { color: 'orange' }
+            return {}
+          },
+          comparator: sortWithZeroAndBlankLast,
         },
         {
           headerName: 'fail_new',
           field: 'fail_new',
           width: 100,
-          valueFormatter: (p: any) => p.value !== null && p.value !== undefined ? p.value : '—',
+          filter: 'agNumberColumnFilter',
+          filterParams: { defaultOption: 'greaterThan' },
+          comparator: sortWithZeroAndBlankLast,
+          valueFormatter: (p: any) => p.value !== null && p.value !== undefined ? p.value : '-',
+        },
+        {
+          headerName: 'delta',
+          field: 'delta',
+          width: 100,
+          comparator: sortWithZeroAndBlankLast,
+          valueGetter: (p: any) => {
+            const origFail = p.data?.fail_count
+            const newFail = p.data?.fail_new
+            if (origFail === null || origFail === undefined || origFail === '' ||
+                newFail === null || newFail === undefined || newFail === '') return null
+            const delta = Number(origFail) - Number(newFail)
+            return Number.isFinite(delta) ? delta : null
+          },
+          valueFormatter: (p: any) => p.value !== null && p.value !== undefined ? p.value : '-',
+          cellStyle: (p: any) => p.value !== null && p.value !== undefined && Number(p.value) < 0 ? { color: '#f5222d', fontWeight: 'bold' } : undefined,
         },
         {
           headerName: 'yield_new',
           field: 'yield_new',
           width: 100,
-          valueFormatter: (p: any) => p.value !== null && p.value !== undefined ? (p.value * 100).toFixed(2) + '%' : '—',
+          comparator: sortWithZeroAndBlankLast,
+          valueFormatter: (p: any) => p.value !== null && p.value !== undefined ? (p.value * 100).toFixed(2) + '%' : '-',
         }
       );
     }
   }
 
-  baseDefs.push({
-    headerName: 'CPK',
-    field: 'cpk',
-    width: 90,
-    valueFormatter: (p: any) => fmtNum(p.value),
-    cellStyle: (p: any) => {
-      if (p.value === null || p.value === undefined) return {}
-      if (p.value < 1.0) return { color: 'red', fontWeight: 'bold' }
-      if (p.value < 1.33) return { color: 'orange' }
-      return {}
-    }
-  })
+  // Single + Hide already placed CPK before the new-limit columns.
+  if (!(options.value.mode === 'single' && options.value.mean_limit === 'hide')) {
+    baseDefs.push({
+      headerName: 'CPK',
+      field: 'cpk',
+      width: 90,
+      valueFormatter: (p: any) => fmtNum(p.value),
+      cellStyle: (p: any) => {
+        if (p.value === null || p.value === undefined) return {}
+        if (p.value < 1.0) return { color: 'red', fontWeight: 'bold' }
+        if (p.value < 1.33) return { color: 'orange' }
+        return {}
+      }
+    })
+  }
 
   // Rightmost Comment column (default width: 200px, editable)
   baseDefs.push({
@@ -1242,52 +1382,54 @@ function yieldColor(val: number) {
 const overallYieldNew = ref<number | null>(null)
 const limitFileInput = ref<any>(null)
 
-function triggerExportLimit() {
+async function triggerExportLimit() {
   const headers = ['#', 'Bin', 'TestItem', 'L.Limit', 'U.Limit', 'Units', 'Min', 'Max', 'Exec Qty', 'Failures', 'Fail Rate', 'Yield', 'Mean', 'll_new', 'ul_new']
-  const csvRows = [headers.join(',')]
-  
+  const workbook = new ExcelJS.Workbook()
+  const sheet = workbook.addWorksheet('Limit')
+  const headerRow = sheet.addRow(headers)
+  headerRow.font = { bold: true }
+
+  // Cell colors mirror the on-screen LL_new / UL_new styling:
+  // widened = red, tightened = green, unchanged = default black.
+  const limitColor = (state: number) => {
+    if (state === 1) return { argb: 'FFF5222D' }
+    if (state === -1) return { argb: 'FF389E0D' }
+    return { argb: 'FF000000' }
+  }
+
   params.value.forEach(row => {
-    const quote = (val: any) => {
-      const s = val === null || val === undefined ? '' : String(val)
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-        return `"${s.replace(/"/g, '""')}"`
-      }
-      return s
-    }
-    
     const failRateVal = row.fail_count / row.exec_qty
     const yieldVal = row.yield_rate
-    
-    const fields = [
-      quote(row.item_number),
-      quote(row.first_fail_bin),
-      quote(row.item_name),
-      quote(row.lower_limit),
-      quote(row.upper_limit),
-      quote(row.unit),
-      quote(row.min_val),
-      quote(row.max_val),
-      quote(row.exec_qty),
-      quote(row.fail_count),
-      quote(isNaN(failRateVal) ? 0 : failRateVal),
-      quote(yieldVal),
-      quote(row.mean),
-      quote(row.ll_new),
-      quote(row.ul_new)
-    ]
-    csvRows.push(fields.join(','))
+    const llNew = isLimitBlank(row.ll_new) ? row.lower_limit : row.ll_new
+    const ulNew = isLimitBlank(row.ul_new) ? row.upper_limit : row.ul_new
+
+    const excelRow = sheet.addRow([
+      row.item_number,
+      row.first_fail_bin,
+      row.item_name,
+      row.lower_limit,
+      row.upper_limit,
+      row.unit,
+      row.min_val,
+      row.max_val,
+      row.exec_qty,
+      row.fail_count,
+      isNaN(failRateVal) ? 0 : failRateVal,
+      yieldVal,
+      row.mean,
+      llNew,
+      ulNew,
+    ])
+
+    const llState = getLimitCompareState(row, 'll')
+    const ulState = getLimitCompareState(row, 'ul')
+    excelRow.getCell(14).font = { color: limitColor(llState), bold: llState !== 0 }
+    excelRow.getCell(15).font = { color: limitColor(ulState), bold: ulState !== 0 }
   })
-  
-  const csvContent = '\ufeff' + csvRows.join('\n')
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.setAttribute('download', `Limit_Export_MultiLot_${lotIdsStr}.csv`)
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+
+  const buffer = await workbook.xlsx.writeBuffer()
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  saveAs(blob, `Limit_Export_MultiLot_${lotIdsStr}.xlsx`)
 }
 
 function triggerImportLimit() {
@@ -1296,50 +1438,59 @@ function triggerImportLimit() {
   }
 }
 
-function onLimitFileSelected(event: any) {
+async function onLimitFileSelected(event: any) {
   const file = event.target.files[0]
   if (!file) return
-  
-  const reader = new FileReader()
-  reader.onload = (e: any) => {
-    const text = e.target.result
-    const parsed = parseCSV(text)
-    
+  event.target.value = ''
+
+  const applyRows = (parsed: any[][]) => {
     parsed.forEach(parts => {
       if (parts.length < 15) return
       const itemName = parts[2]
       const llNewStr = parts[13]
       const ulNewStr = parts[14]
-      
+
       const llNew = llNewStr !== '' ? Number(llNewStr) : null
       const ulNew = ulNewStr !== '' ? Number(ulNewStr) : null
-      
+
       const row = params.value.find(item => item.item_name === itemName)
       if (row) {
         if (!isNaN(Number(llNew)) && llNewStr !== '') row.ll_new = llNew
         else if (llNewStr === '') row.ll_new = null
-        
+
         if (!isNaN(Number(ulNew)) && ulNewStr !== '') row.ul_new = ulNew
         else if (ulNewStr === '') row.ul_new = null
       }
     })
-    
-    if (gridApi.value) {
-      if (typeof gridApi.value.setGridOption === 'function') {
-        gridApi.value.setGridOption('rowData', params.value)
-      } else if (typeof gridApi.value.setRowData === 'function') {
-        gridApi.value.setRowData(params.value)
-      } else {
-        gridApi.value.refreshCells()
-      }
-    }
+
+    // Replace the array reference so the computed gridData rebuilds with overall_stats flattened.
+    const importViewState = captureGridViewState()
+    params.value = [...params.value]
+    applyGridViewState(importViewState)
     if (gridApi.value) {
       gridApi.value.onFilterChanged()
     }
     saveCustomLimitsToBackend()
   }
-  reader.readAsText(file)
-  event.target.value = ''
+
+  try {
+    if (/\.xlsx$/i.test(file.name)) {
+      const workbook = new ExcelJS.Workbook()
+      await workbook.xlsx.load(await file.arrayBuffer() as any)
+      const sheet = workbook.worksheets[0]
+      const parsed: any[][] = []
+      sheet.eachRow((row: any, rowNumber: number) => {
+        if (rowNumber === 1) return
+        const values = row.values as any[]
+        parsed.push(values.slice(1).map((val: any) => val === null || val === undefined ? '' : String(val)))
+      })
+      applyRows(parsed)
+    } else {
+      applyRows(parseCSV(await file.text()))
+    }
+  } catch (err: any) {
+    alert('导入 Limit 失败: ' + (err?.message || err))
+  }
 }
 
 function parseCSV(text: string) {
@@ -1367,14 +1518,22 @@ function parseCSV(text: string) {
   return result
 }
 
-async function saveCustomLimitsToBackend() {
-  const reqData = params.value
-    .filter(row => (row.ll_new !== null && row.ll_new !== undefined && row.ll_new !== '') || (row.ul_new !== null && row.ul_new !== undefined && row.ul_new !== ''))
+function hasLimitValue(val: any) {
+  return val !== null && val !== undefined && val !== ''
+}
+
+function buildLimitPayload() {
+  return params.value
+    .filter(row => hasLimitValue(row.ll_new) || hasLimitValue(row.ul_new))
     .map(row => ({
       item_name: row.item_name,
-      ll_new: row.ll_new !== null && row.ll_new !== undefined && row.ll_new !== '' ? Number(row.ll_new) : null,
-      ul_new: row.ul_new !== null && row.ul_new !== undefined && row.ul_new !== '' ? Number(row.ul_new) : null,
+      ll_new: hasLimitValue(row.ll_new) ? Number(row.ll_new) : null,
+      ul_new: hasLimitValue(row.ul_new) ? Number(row.ul_new) : null,
     }))
+}
+
+async function saveCustomLimitsToBackend(payload?: any[]) {
+  const reqData = payload ?? buildLimitPayload()
   try {
     await api.post(`/analysis/multi_lot/save_custom_limits`, reqData, {
       params: { lot_ids: lotIdsStr }
@@ -1382,6 +1541,220 @@ async function saveCustomLimitsToBackend() {
   } catch (e) {
     console.error('Failed to save custom limits:', e)
   }
+}
+
+// TrimCode units: register/trim code values, they do not take part in the N-sigma limit update.
+const MODIFY_LIMIT_TRIM_CODE_UNITS = ['LSB', 'CODE', 'DB', 'BIT']
+
+function roundTo4(val: number) {
+  return Number(val.toFixed(4))
+}
+
+function isLimitBlank(val: any) {
+  return val === null || val === undefined || val === ''
+}
+
+// Sorting helper: zero and blank values always sink to the bottom, regardless
+// of ascending / descending order.
+function sortWithZeroAndBlankLast(valueA: any, valueB: any, _nodeA: any, _nodeB: any, isDescending: boolean) {
+  const aEmpty = valueA === null || valueA === undefined || valueA === '' || Number(valueA) === 0
+  const bEmpty = valueB === null || valueB === undefined || valueB === '' || Number(valueB) === 0
+  if (aEmpty && bEmpty) return 0
+  if (aEmpty) return isDescending ? -1 : 1
+  if (bEmpty) return isDescending ? 1 : -1
+  return Number(valueA) - Number(valueB)
+}
+
+// True when the new limits were copied from the existing specification limits
+// (TrimCode units or zero stdev) rather than computed from N-sigma.
+function isOriginalLimitRow(row: any) {
+  if (!row) return false
+  if (isLimitBlank(row.ll_new) && isLimitBlank(row.ul_new)) return false
+  const sameValue = (a: any, b: any) => {
+    if (isLimitBlank(a) && isLimitBlank(b)) return true
+    if (isLimitBlank(a) || isLimitBlank(b)) return false
+    return Number(a) === Number(b)
+  }
+  return sameValue(row.ll_new, row.lower_limit) && sameValue(row.ul_new, row.upper_limit)
+}
+
+// Compare a new limit with the original specification limit.
+// Returns 1 when widened, -1 when tightened, 0 when equal or not comparable.
+function getLimitCompareState(row: any, side: 'll' | 'ul') {
+  if (!row) return 0
+  const newVal = side === 'll' ? row.ll_new : row.ul_new
+  const oldVal = side === 'll' ? row.lower_limit : row.upper_limit
+  if (isLimitBlank(newVal) || isLimitBlank(oldVal)) return 0
+  const nv = Number(newVal)
+  const ov = Number(oldVal)
+  if (!Number.isFinite(nv) || !Number.isFinite(ov) || nv === ov) return 0
+  if (side === 'll') return nv < ov ? 1 : -1
+  return nv > ov ? 1 : -1
+}
+
+// CPK calculated from the new limits (LL_new / UL_new), falling back to the
+// original specification limit when that side has not been modified.
+function computeNewCpk(row: any) {
+  if (!row) return null
+  // Only show a new CPK once at least one new limit has been set.
+  if (isLimitBlank(row.ll_new) && isLimitBlank(row.ul_new)) return null
+  const stats = row.overall_stats || {}
+  const rawMean = stats.mean !== undefined ? stats.mean : row.mean
+  const rawStdev = stats.stdev !== undefined ? stats.stdev : row.stdev
+  const mean = rawMean === null || rawMean === undefined || rawMean === '' ? NaN : Number(rawMean)
+  const stdev = rawStdev === null || rawStdev === undefined || rawStdev === '' ? NaN : Number(rawStdev)
+  if (!Number.isFinite(mean) || !Number.isFinite(stdev) || stdev <= 0) return null
+
+  const rawLl = isLimitBlank(row.ll_new) ? row.lower_limit : row.ll_new
+  const rawUl = isLimitBlank(row.ul_new) ? row.upper_limit : row.ul_new
+  const ll = rawLl === null || rawLl === undefined || rawLl === '' ? NaN : Number(rawLl)
+  const ul = rawUl === null || rawUl === undefined || rawUl === '' ? NaN : Number(rawUl)
+  if (!Number.isFinite(ll) && !Number.isFinite(ul)) return null
+
+  const cpu = Number.isFinite(ul) ? (ul - mean) / (3 * stdev) : Infinity
+  const cpl = Number.isFinite(ll) ? (mean - ll) / (3 * stdev) : Infinity
+  const cpk = Math.min(cpu, cpl)
+  return Number.isFinite(cpk) ? cpk : null
+}
+
+function computeNsigmaLimitPair(mean: number, stdev: number, n: number, unit: string) {
+  let ll = roundTo4(mean - n * stdev)
+  let ul = roundTo4(mean + n * stdev)
+  const normalizedUnit = String(unit || '').trim().toUpperCase()
+
+  if (normalizedUnit === 'UA') {
+    // Resolution is 0.1uA: anything within +/-0.1uA snaps to the +/-0.1uA boundary.
+    if (Math.abs(ll) < 0.1) ll = -0.1
+    if (Math.abs(ul) < 0.1) ul = 0.1
+  }
+
+  return { ll, ul }
+}
+
+async function applyNsigmaLimits() {
+  const n = Number(options.value.modify_limit_n)
+  if (!Number.isFinite(n) || n <= 0) {
+    alert('请输入有效的 N 值')
+    return
+  }
+
+  const selectedRows = gridApi.value?.getSelectedRows ? gridApi.value.getSelectedRows() : []
+  if (!Array.isArray(selectedRows) || selectedRows.length === 0) {
+    alert('选择了 0 个参数，请先勾选需要应用的参数')
+    return
+  }
+  const selectedNames = new Set(selectedRows.map((row: any) => row.item_name))
+  const targetRows = params.value.filter((row: any) => selectedNames.has(row.item_name))
+
+  const toNullableNumber = (val: any) => {
+    return val !== null && val !== undefined && val !== '' ? Number(val) : null
+  }
+
+  let appliedCount = 0
+  let keptOriginCount = 0
+  let excludedCount = 0
+  let trimCodeCount = 0
+  let osCount = 0
+  targetRows.forEach((row: any) => {
+    // Items whose name ends with / contains ACCO_DPAT never take part in the
+    // N-sigma modification: their new limit / recalculated result stays empty.
+    if (String(row.item_name || '').toUpperCase().includes('ACCO_DPAT')) {
+      row.ll_new = null
+      row.ul_new = null
+      row.fail_new = null
+      row.yield_new = null
+      excludedCount += 1
+      return
+    }
+
+    // OS parameters (name starts with OS_ or ends with _OS) use mean +/- 0.1V.
+    const rowName = String(row.item_name || '').toUpperCase()
+    if (rowName.startsWith('OS_') || rowName.endsWith('_OS')) {
+      const osStats = row.overall_stats || {}
+      const osMeanRaw = osStats.mean !== undefined ? osStats.mean : row.mean
+      const osMean = osMeanRaw === null || osMeanRaw === undefined || osMeanRaw === '' ? NaN : Number(osMeanRaw)
+      if (Number.isFinite(osMean)) {
+        row.ll_new = roundTo4(osMean - 0.1)
+        row.ul_new = roundTo4(osMean + 0.1)
+        osCount += 1
+      } else {
+        row.ll_new = toNullableNumber(row.lower_limit)
+        row.ul_new = toNullableNumber(row.upper_limit)
+        keptOriginCount += 1
+      }
+      return
+    }
+
+    // TrimCode units copy the original specification limits instead of computing new ones.
+    const normalizedUnit = String(row.unit || '').trim().toUpperCase()
+    if (MODIFY_LIMIT_TRIM_CODE_UNITS.includes(normalizedUnit)) {
+      row.ll_new = toNullableNumber(row.lower_limit)
+      row.ul_new = toNullableNumber(row.upper_limit)
+      trimCodeCount += 1
+      return
+    }
+
+    const stats = row.overall_stats || {}
+    const rawMean = stats.mean !== undefined ? stats.mean : row.mean
+    const rawStdev = stats.stdev !== undefined ? stats.stdev : row.stdev
+    const mean = rawMean === null || rawMean === undefined || rawMean === '' ? NaN : Number(rawMean)
+    const stdev = rawStdev === null || rawStdev === undefined || rawStdev === '' ? NaN : Number(rawStdev)
+
+    // Zero (or unavailable) standard deviation cannot produce a sensible N-sigma limit,
+    // so fall back to the original specification limits for that item.
+    if (!Number.isFinite(mean) || !Number.isFinite(stdev) || stdev === 0) {
+      row.ll_new = toNullableNumber(row.lower_limit)
+      row.ul_new = toNullableNumber(row.upper_limit)
+      keptOriginCount += 1
+      return
+    }
+
+    const { ll, ul } = computeNsigmaLimitPair(mean, stdev, n, row.unit)
+    row.ll_new = ll
+    row.ul_new = ul
+    appliedCount += 1
+  })
+
+  const viewState = captureGridViewState()
+  await handleRecalc(viewState)
+  if (gridApi.value && typeof gridApi.value.onFilterChanged === 'function') {
+    gridApi.value.onFilterChanged()
+  }
+
+  modifyLimitStatus.value = `已应用 N=${n}σ：${appliedCount} 行`
+    + (keptOriginCount > 0 ? `，保留原 Limit ${keptOriginCount} 行（标准差为 0 或无均值）` : '')
+    + (excludedCount > 0 ? `，跳过 ACCO_DPAT ${excludedCount} 行` : '')
+    + (trimCodeCount > 0 ? `，沿用原 Limit（TrimCode 单位）${trimCodeCount} 行` : '')
+    + (osCount > 0 ? `，OS 参数 mean±0.1V ${osCount} 行` : '')
+}
+
+async function restoreOriginalLimits() {
+  const selectedRows = gridApi.value && typeof gridApi.value.getSelectedRows === 'function'
+    ? gridApi.value.getSelectedRows()
+    : []
+  const selectedNames = new Set((selectedRows || []).map((row: any) => row.item_name))
+  // Restore only works on selected rows; no selection is a no-op.
+  if (selectedNames.size === 0) return
+  const targetRows = params.value.filter((row: any) => selectedNames.has(row.item_name))
+
+  let restoredCount = 0
+  targetRows.forEach((row: any) => {
+    // Clear modified limits entirely so these items go back to their original
+    // state, do not take part in the custom-limit calculation, and disappear
+    // from the "edited only" filter.
+    row.ll_new = null
+    row.ul_new = null
+    row.fail_new = null
+    row.yield_new = null
+    restoredCount += 1
+  })
+
+  const viewState = captureGridViewState()
+  await handleRecalc(viewState)
+  if (gridApi.value && typeof gridApi.value.onFilterChanged === 'function') {
+    gridApi.value.onFilterChanged()
+  }
+  modifyLimitStatus.value = `已恢复原状态：${restoredCount} 行`
 }
 
 const filterEditedOnly = ref(false)
@@ -1412,6 +1785,9 @@ function onCellValueChanged(event: any) {
     }
     saveCustomLimitsToBackend()
     if (gridApi.value) {
+      if (typeof gridApi.value.refreshCells === 'function') {
+        gridApi.value.refreshCells({ columns: ['cpk_new'], force: true })
+      }
       gridApi.value.onFilterChanged()
     }
   } else if (colId === 'comment') {
@@ -1425,15 +1801,72 @@ function onCellValueChanged(event: any) {
   }
 }
 
-async function handleRecalc() {
-  const reqData = params.value
-    .filter(row => (row.ll_new !== null && row.ll_new !== undefined && row.ll_new !== '') || (row.ul_new !== null && row.ul_new !== undefined && row.ul_new !== ''))
-    .map(row => ({
-      item_name: row.item_name,
-      ll_new: row.ll_new !== null && row.ll_new !== undefined && row.ll_new !== '' ? Number(row.ll_new) : null,
-      ul_new: row.ul_new !== null && row.ul_new !== undefined && row.ul_new !== '' ? Number(row.ul_new) : null,
-    }))
-    
+// Keep the current scroll position and selected rows when rowData is replaced,
+// so applying / restoring limits does not jump back to the first row.
+function captureGridViewState() {
+  if (!gridApi.value) return null
+  const api = gridApi.value
+  const state: any = { selectedNames: [], firstRowIndex: null, verticalTop: null, horizontalLeft: null }
+  try {
+    const selectedRows = typeof api.getSelectedRows === 'function' ? api.getSelectedRows() : []
+    state.selectedNames = (selectedRows || []).map((row: any) => row.item_name)
+    if (typeof api.getFirstDisplayedRowIndex === 'function') {
+      state.firstRowIndex = api.getFirstDisplayedRowIndex()
+    }
+    if (typeof api.getVerticalPixelRange === 'function') {
+      const range = api.getVerticalPixelRange()
+      if (range) state.verticalTop = range.top
+    }
+    if (typeof api.getHorizontalPixelRange === 'function') {
+      const range = api.getHorizontalPixelRange()
+      if (range) state.horizontalLeft = range.left
+    }
+  } catch (_) {
+    // Best effort only; never block the actual operation.
+  }
+  return state
+}
+
+function applyGridViewState(state: any, immediate = false) {
+  if (!state) return
+  const restore = () => {
+    const api = gridApi.value
+    if (!api) return
+    try {
+      if (state.selectedNames && state.selectedNames.length > 0 && typeof api.forEachNode === 'function') {
+        const names = new Set(state.selectedNames)
+        api.forEachNode((node: any) => {
+          const name = node.data && node.data.item_name
+          if (name === undefined) return
+          const shouldSelect = names.has(name)
+          if (typeof node.setSelected === 'function' && node.isSelected() !== shouldSelect) {
+            node.setSelected(shouldSelect)
+          }
+        })
+      }
+      if (state.verticalTop !== null && state.verticalTop !== undefined && typeof api.setVerticalScrollPosition === 'function') {
+        api.setVerticalScrollPosition(Math.max(0, state.verticalTop))
+      } else if (state.firstRowIndex !== null && state.firstRowIndex !== undefined && typeof api.ensureIndexVisible === 'function') {
+        api.ensureIndexVisible(state.firstRowIndex, 'top')
+      }
+      if (state.horizontalLeft !== null && state.horizontalLeft !== undefined && typeof api.setHorizontalScrollPosition === 'function') {
+        api.setHorizontalScrollPosition(Math.max(0, state.horizontalLeft))
+      }
+    } catch (_) {
+      // Best effort only.
+    }
+  }
+  if (immediate) restore()
+  nextTick(() => {
+    restore()
+    setTimeout(restore, 80)
+  })
+}
+
+async function handleRecalc(viewState?: any) {
+  const viewStateToRestore = viewState || captureGridViewState()
+  const reqData = buildLimitPayload()
+
   try {
     const res: any = await api.post(`/analysis/multi_lot/recalc_all_limits`, reqData, {
       params: {
@@ -1458,15 +1891,12 @@ async function handleRecalc() {
       params.value[0].yield_new = res.overall_yield_new
     }
     
-    if (gridApi.value) {
-      if (typeof gridApi.value.setGridOption === 'function') {
-        gridApi.value.setGridOption('rowData', params.value)
-      } else if (typeof gridApi.value.setRowData === 'function') {
-        gridApi.value.setRowData(params.value)
-      } else {
-        gridApi.value.refreshCells()
-      }
-    }
+    // Replace the array reference so the computed gridData rebuilds with overall_stats flattened.
+    params.value = [...params.value]
+    applyGridViewState(viewStateToRestore)
+
+    // Both "Calc" and the Modify_Limit apply flow persist the current limits.
+    await saveCustomLimitsToBackend(reqData)
   } catch (e: any) {
     console.error('Failed to recalculate overall yield:', e)
     alert('计算失败: ' + (e.message || e))
@@ -1746,6 +2176,17 @@ onUnmounted(() => {
   background-color: #f6ffed !important;
   cursor: pointer;
 }
+:deep(.ag-cell.limit-original-cell) {
+  background-color: #ffffff !important;
+}
+:deep(.ag-cell.limit-wider-cell) {
+  color: #f5222d !important;
+  font-weight: 600;
+}
+:deep(.ag-cell.limit-tighter-cell) {
+  color: #389e0d !important;
+  font-weight: 600;
+}
 :deep(.ag-cell.cell-range-selected) {
   background-color: rgba(24, 144, 255, 0.18) !important;
   box-shadow: inset 0 0 0 1px rgba(24, 144, 255, 0.45);
@@ -1777,4 +2218,22 @@ onUnmounted(() => {
 .save-report-btn.saved:hover {
   background: #73d13d !important;
 }
+.modify-limit-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #faad14;
+  color: #ffffff;
+  padding: 7px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.modify-limit-toggle:hover {
+  background-color: #ffc53d;
+}
+
 </style>

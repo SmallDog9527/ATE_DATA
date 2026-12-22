@@ -1439,6 +1439,66 @@ def get_mp_yield_overview(
 
 
 
+def _attach_bin_target_ids(db: Session, items: List[dict]) -> None:
+    """
+    Resolve the CP test record that each wafer detail row's Bin analysis link
+    should open.
+
+    Rule: candidates are CP records of the same lot/wafer that carry parquet
+    data. When several candidates exist, keep those whose good-die count is
+    above 90% of the total tested dies (kept as-is when that leaves nothing).
+    Then require the program name to exactly match the detail row, and among
+    the remaining candidates pick the latest test time.
+    """
+    from collections import defaultdict as _defaultdict
+
+    pairs = set()
+    for it in items:
+        lot_id = (it.get("lot_id") or "").strip()
+        wafer_id = (it.get("wafer_id") or "").strip()
+        if lot_id and wafer_id:
+            pairs.add((lot_id, wafer_id))
+
+    candidates_map = _defaultdict(list)
+    if pairs:
+        lot_id_set = {p[0] for p in pairs}
+        cand_rows = (
+            db.query(
+                Lot.id, Lot.lot_id, Lot.wafer_id, Lot.program,
+                Lot.pass_count, Lot.die_count, Lot.test_date,
+            )
+            .filter(
+                Lot.data_type == 'CP',
+                Lot.status != 'deleted',
+                Lot.lot_id.in_(lot_id_set),
+                Lot.parquet_path.isnot(None),
+                Lot.parquet_path != '',
+            )
+            .order_by(desc(Lot.test_date), desc(Lot.id))
+            .all()
+        )
+        for row in cand_rows:
+            key = ((row.lot_id or "").strip(), (row.wafer_id or "").strip())
+            if key in pairs:
+                candidates_map[key].append(row)
+
+    for it in items:
+        lot_id = (it.get("lot_id") or "").strip()
+        wafer_id = (it.get("wafer_id") or "").strip()
+        cands = candidates_map.get((lot_id, wafer_id)) or []
+        if len(cands) > 1:
+            qualified = [
+                c for c in cands
+                if (c.die_count or 0) > 0 and (c.pass_count or 0) > (c.die_count or 0) * 0.9
+            ]
+            if qualified:
+                cands = qualified
+        program = (it.get("program") or "").strip()
+        if program:
+            cands = [c for c in cands if (c.program or "").strip() == program]
+        it["bin_target_id"] = cands[0].id if cands else None
+
+
 @router.get("/mp-yield/list")
 def get_mp_yield_list(
     db: Session = Depends(get_db),
@@ -1681,6 +1741,9 @@ def get_mp_yield_list(
                 
             items.append(item)
             
+        # Attach the Bin-analysis target record id for each wafer row.
+        _attach_bin_target_ids(db, items)
+
         payload = {
             "total": total,
             "items": items,
@@ -1999,6 +2062,9 @@ def get_mp_yield_syl_over(
             item["syl_over"] = bool(syl_res and syl_res.get("over"))
 
             items.append(item)
+
+        # Attach the Bin-analysis target record id for each wafer row.
+        _attach_bin_target_ids(db, items)
 
         return {
             "total": total,

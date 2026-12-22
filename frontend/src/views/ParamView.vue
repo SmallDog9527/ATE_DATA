@@ -221,6 +221,9 @@
                     <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:85px" title="delta / Step 0 ALL Mean 百分比">
                       percent
                     </th>
+                    <th style="position:sticky;top:0;background:#fafafa;z-index:2;min-width:70px" title="参与当前 Step 扫描统计的芯片颗数">
+                      Qty
+                    </th>
                   </template>
                   <th
                     v-for="s in displayedTrimSites(currentTab)"
@@ -253,6 +256,7 @@
                     <td style="font-weight:600">{{ getTrimStepAllMean(currentTab, step)?.toFixed(4) ?? '-' }}</td>
                     <td style="font-weight:600;color:#1890ff">{{ getTrimScanStepDeltaDisplay(currentTab, step) }}</td>
                     <td style="font-weight:600;color:#722ed1">{{ getTrimScanStepPercentDisplay(currentTab, step) }}</td>
+                    <td style="font-weight:600;color:#555">{{ getTrimStepQty(currentTab, step) }}</td>
                   </template>
                   <td
                     v-for="s in displayedTrimSites(currentTab)"
@@ -408,7 +412,6 @@
                       @click="openTrimPicker(currentTab?.id, 'pre')"
                     >选参</button>
                     <button
-                      v-else
                       type="button"
                       class="wafer-trim-pick-btn"
                       @click="openCustomCoordPicker(currentTab?.id)"
@@ -454,6 +457,41 @@
                             {{ formatTrimCellVal(mainTrimPanel.slots[slotKey].item_name ? r.values[mainTrimPanel.slots[slotKey].item_name!] : null) }}
                           </td>
                         </template>
+                      </tr>
+                      <!-- Trim 模式下追加的参数行：按编号升序排在槽位行之后 -->
+                      <tr v-for="(item, idx) in mainTrimPanel.customParams" :key="`trim-custom-${item.item_name || idx}`">
+                        <td class="trim-col-num">{{ item.item_number ?? '-' }}</td>
+                        <td
+                          class="trim-col-param"
+                          :title="`${item.item_name || ''}（点击追加/管理参数）`"
+                          @click="openCustomCoordPicker(currentTab?.id)"
+                        >
+                          <div class="trim-param-custom-inner">
+                            <span class="trim-param-name">{{ item.item_name }}</span>
+                            <button
+                              type="button"
+                              class="trim-row-remove-btn"
+                              title="移除该参数"
+                              @click.stop="removeCustomCoordParam(currentTab?.id, idx)"
+                            >×</button>
+                          </div>
+                        </td>
+                        <template v-if="mainTrimPanel.loading">
+                          <td :colspan="Math.max(1, mainTrimPanel.runs.length)" class="trim-col-val">...</td>
+                        </template>
+                        <template v-else-if="mainTrimPanel.runs.length === 0">
+                          <td class="trim-col-val">-</td>
+                        </template>
+                        <template v-else>
+                          <td v-for="r in mainTrimPanel.runs" :key="r.run_index" class="trim-col-val">
+                            {{ formatTrimCellVal(item.item_name ? r.values[item.item_name] : null) }}
+                          </td>
+                        </template>
+                      </tr>
+                      <tr v-if="mainTrimPanel.customParams.length > 0" class="trim-append-row" @click="openCustomCoordPicker(currentTab?.id)">
+                        <td :colspan="2 + Math.max(1, mainTrimPanel.runs.length)" class="trim-append-cell">
+                          + 从参数表追加参数...
+                        </td>
                       </tr>
                     </tbody>
                     <tbody v-else>
@@ -683,7 +721,6 @@
                         @click="openTrimPicker(VS_TAB_ID, 'pre')"
                       >选参</button>
                       <button
-                        v-else
                         type="button"
                         class="wafer-trim-pick-btn"
                         @click="openCustomCoordPicker(VS_TAB_ID)"
@@ -729,6 +766,41 @@
                               {{ formatTrimCellVal(vsTrimPanel.slots[slotKey].item_name ? r.values[vsTrimPanel.slots[slotKey].item_name!] : null) }}
                             </td>
                           </template>
+                        </tr>
+                        <!-- Trim 模式下追加的参数行：按编号升序排在槽位行之后 -->
+                        <tr v-for="(item, idx) in vsTrimPanel.customParams" :key="`trim-custom-${item.item_name || idx}`">
+                          <td class="trim-col-num">{{ item.item_number ?? '-' }}</td>
+                          <td
+                            class="trim-col-param"
+                            :title="`${item.item_name || ''}（点击追加/管理参数）`"
+                            @click="openCustomCoordPicker(VS_TAB_ID)"
+                          >
+                            <div class="trim-param-custom-inner">
+                              <span class="trim-param-name">{{ item.item_name }}</span>
+                              <button
+                                type="button"
+                                class="trim-row-remove-btn"
+                                title="移除该参数"
+                                @click.stop="removeCustomCoordParam(VS_TAB_ID, idx)"
+                              >×</button>
+                            </div>
+                          </td>
+                          <template v-if="vsTrimPanel.loading">
+                            <td :colspan="Math.max(1, vsTrimPanel.runs.length)" class="trim-col-val">...</td>
+                          </template>
+                          <template v-else-if="vsTrimPanel.runs.length === 0">
+                            <td class="trim-col-val">-</td>
+                          </template>
+                          <template v-else>
+                            <td v-for="r in vsTrimPanel.runs" :key="r.run_index" class="trim-col-val">
+                              {{ formatTrimCellVal(item.item_name ? r.values[item.item_name] : null) }}
+                            </td>
+                          </template>
+                        </tr>
+                        <tr v-if="vsTrimPanel.customParams.length > 0" class="trim-append-row" @click="openCustomCoordPicker(VS_TAB_ID)">
+                          <td :colspan="2 + Math.max(1, vsTrimPanel.runs.length)" class="trim-append-cell">
+                            + 从参数表追加参数...
+                          </td>
                         </tr>
                       </tbody>
                       <tbody v-else>
@@ -906,7 +978,7 @@
 
         <div class="trim-picker-footer">
           <button type="button" class="trim-picker-btn-secondary" @click="resetTrimPickerToDefault">
-            {{ trimPickerMode === 'trim' ? '恢复自动匹配' : '恢复默认（仅本参数）' }}
+            {{ trimPickerResetLabel }}
           </button>
           <div class="trim-picker-footer-right">
             <button type="button" class="trim-picker-btn-secondary" @click="trimPickerOpen = false">取消</button>
@@ -1582,10 +1654,16 @@ function getTrimScanStepPercentDisplay(tab: Tab | null | undefined, step: any): 
 
 // Compute tested/trimmed Die quantity for the step
 function getTrimStepQty(tab: Tab | null | undefined, step: any): number | string {
+  const isScan = (tab?.options?.trim_step_type || 'scan') === 'scan'
+  const fmt = (q: number | null | undefined): number | string => {
+    if (q == null) return '-'
+    if (isScan && q === 0) return '-'
+    return q
+  }
   const sites = displayedTrimSites(tab)
   if (sites.length === 1) {
     const s = sites[0]
-    return step?.stats_by_site?.[s]?.exec_qty ?? step?.stats_all?.exec_qty ?? '-'
+    return fmt(step?.stats_by_site?.[s]?.exec_qty ?? step?.stats_all?.exec_qty)
   } else if (sites.length > 1 && sites.length < (tab?.data?.trim_data?.sites?.length || 0)) {
     let sum = 0
     let hasVal = false
@@ -1596,9 +1674,9 @@ function getTrimStepQty(tab: Tab | null | undefined, step: any): number | string
         hasVal = true
       }
     }
-    return hasVal ? sum : (step?.stats_all?.exec_qty ?? '-')
+    return hasVal ? fmt(sum) : fmt(step?.stats_all?.exec_qty)
   }
-  return step?.stats_all?.exec_qty ?? '-'
+  return fmt(step?.stats_all?.exec_qty)
 }
 
 async function setTrimStepType(type: 'actual' | 'scan') {
@@ -2530,16 +2608,37 @@ function autoResolveTrimQuadSlots(paramName: string): TrimQuadSlots {
   return slots
 }
 
+// 比较两个参数编号（数值优先，非数值兜底按字符串自然序）
+function compareParamNumbers(a: number | string | null | undefined, b: number | string | null | undefined): number {
+  const na = Number(a)
+  const nb = Number(b)
+  const aValid = a !== null && a !== undefined && a !== '' && Number.isFinite(na)
+  const bValid = b !== null && b !== undefined && b !== '' && Number.isFinite(nb)
+  if (aValid && bValid) return na - nb
+  if (aValid) return -1
+  if (bValid) return 1
+  return String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true })
+}
+
+// 追加参数列表统一按编号升序排序显示
+function sortCustomParamsByNumber(list: TrimSlotBinding[]): TrimSlotBinding[] {
+  return [...list].sort((a, b) => compareParamNumbers(a.item_number, b.item_number))
+}
+
 function cloneCustomCoordParams(list: TrimSlotBinding[]): TrimSlotBinding[] {
-  return list.map(item => ({ ...item }))
+  return sortCustomParamsByNumber(list.map(item => ({ ...item })))
 }
 
 function resolveCoordPanelConfig(paramName: string): { mode: 'trim' | 'custom'; slots: TrimQuadSlots; customParams: TrimSlotBinding[] } {
+  // Trim 面板下已追加的参数（重新双击坐标后仍保留）
+  const trimAppended = customCoordOverrides.value[paramName]
+    ? cloneCustomCoordParams(customCoordOverrides.value[paramName])
+    : []
   if (trimQuadOverrides.value[paramName]) {
     return {
       mode: 'trim',
       slots: cloneTrimSlots(trimQuadOverrides.value[paramName]),
-      customParams: [],
+      customParams: trimAppended,
     }
   }
   if (isTrimParamName(paramName)) {
@@ -2548,7 +2647,7 @@ function resolveCoordPanelConfig(paramName: string): { mode: 'trim' | 'custom'; 
       return {
         mode: 'trim',
         slots: autoSlots,
-        customParams: [],
+        customParams: trimAppended,
       }
     }
   }
@@ -2590,9 +2689,12 @@ async function fetchCoordPanelValues(
     runs: [],
   }
 
+  // Trim 模式下合并槽位参数与追加参数一起请求；custom 模式仅请求追加列表
+  const slotNames = TRIM_SLOT_KEYS.map(k => slots[k].item_name).filter((n): n is string => Boolean(n))
+  const customNames = customParams.map(p => p.item_name).filter((n): n is string => Boolean(n))
   const names = mode === 'trim'
-    ? TRIM_SLOT_KEYS.map(k => slots[k].item_name).filter((n): n is string => Boolean(n))
-    : customParams.map(p => p.item_name).filter((n): n is string => Boolean(n))
+    ? Array.from(new Set([...slotNames, ...customNames]))
+    : customNames
 
   if (names.length === 0) {
     panelRef.value.loading = false
@@ -2631,6 +2733,13 @@ const filteredTrimPickerItems = computed(() => {
     }
   }
   return items
+})
+
+const trimPickerResetLabel = computed(() => {
+  if (trimPickerMode.value === 'trim') return '恢复自动匹配'
+  const panel = getTrimPanelRef(trimPickerTabId.value).value
+  // Trim 面板追加列表的恢复默认 = 清空追加；custom 面板 = 仅本参数
+  return panel.mode === 'trim' ? '恢复默认（清空追加）' : '恢复默认（仅本参数）'
 })
 
 function openTrimPicker(tabId: string | undefined, slotKey: TrimSlotKey) {
@@ -2684,6 +2793,8 @@ function toggleCustomPickerItem(item: any) {
       item_number: item.item_number,
       item_name: item.item_name,
     })
+    // 追加后立即按编号排序，chips 与最终表格显示保持一致
+    trimPickerCustomDraft.value = sortCustomParamsByNumber(trimPickerCustomDraft.value)
   }
 }
 
@@ -2700,7 +2811,8 @@ function removeCustomCoordParam(tabId: string | undefined, idx: number) {
   if (panel.paramName) {
     customCoordOverrides.value[panel.paramName] = cloneCustomCoordParams(updated)
   }
-  if (updated.length === 0) {
+  if (updated.length === 0 && panel.mode === 'custom') {
+    // 仅 custom 模式清空追加列表时才清空 runs；trim 模式下槽位值仍需展示
     panel.runs = []
   }
 }
@@ -2710,6 +2822,9 @@ function resetTrimPickerToDefault() {
   if (!panel.paramName) return
   if (trimPickerMode.value === 'trim') {
     trimPickerDraft.value = autoResolveTrimQuadSlots(panel.paramName)
+  } else if (panel.mode === 'trim') {
+    // Trim 面板的追加列表恢复默认 = 清空追加
+    trimPickerCustomDraft.value = []
   } else {
     trimPickerCustomDraft.value = [findParamBinding(panel.paramName)]
   }
@@ -2735,7 +2850,12 @@ async function confirmTrimPicker() {
       customCoordOverrides.value[panel.paramName] = cloneCustomCoordParams(updated)
     }
     if (panel.x != null && panel.y != null && panel.paramName) {
-      await fetchCoordPanelValues(tabId, panel.x, panel.y, panel.paramName, 'custom', createEmptyTrimSlots(), updated)
+      if (panel.mode === 'trim') {
+        // Trim 面板：保持4个槽位不变，合并追加参数一起重新拉取
+        await fetchCoordPanelValues(tabId, panel.x, panel.y, panel.paramName, 'trim', panel.slots, updated)
+      } else {
+        await fetchCoordPanelValues(tabId, panel.x, panel.y, panel.paramName, 'custom', createEmptyTrimSlots(), updated)
+      }
     } else {
       panel.customParams = updated
     }

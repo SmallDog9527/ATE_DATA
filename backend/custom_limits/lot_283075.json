@@ -1,0 +1,587 @@
+[
+  {
+    "item_name": "OS_SHORT",
+    "ll_new": -0.0892,
+    "ul_new": 0.1108
+  },
+  {
+    "item_name": "OS_VDDA",
+    "ll_new": -0.4467,
+    "ul_new": -0.2467
+  },
+  {
+    "item_name": "OS_VDDC",
+    "ll_new": -0.3592,
+    "ul_new": -0.1592
+  },
+  {
+    "item_name": "OS_VDDM",
+    "ll_new": -0.4717,
+    "ul_new": -0.2717
+  },
+  {
+    "item_name": "OS_VDDIO",
+    "ll_new": -0.463,
+    "ul_new": -0.263
+  },
+  {
+    "item_name": "OS_XHP",
+    "ll_new": -0.6081,
+    "ul_new": -0.4081
+  },
+  {
+    "item_name": "OS_XHN",
+    "ll_new": -0.617,
+    "ul_new": -0.417
+  },
+  {
+    "item_name": "OS_YHP",
+    "ll_new": -0.6007,
+    "ul_new": -0.4007
+  },
+  {
+    "item_name": "OS_YHN",
+    "ll_new": -0.6023,
+    "ul_new": -0.4023
+  },
+  {
+    "item_name": "OS_XHSUP",
+    "ll_new": -0.6297,
+    "ul_new": -0.4297
+  },
+  {
+    "item_name": "OS_YHSUP",
+    "ll_new": -0.6117,
+    "ul_new": -0.4117
+  },
+  {
+    "item_name": "OS_XOUT1",
+    "ll_new": -0.5021,
+    "ul_new": -0.3021
+  },
+  {
+    "item_name": "OS_XOUT2",
+    "ll_new": -0.5017,
+    "ul_new": -0.3017
+  },
+  {
+    "item_name": "OS_YOUT1",
+    "ll_new": -0.503,
+    "ul_new": -0.303
+  },
+  {
+    "item_name": "OS_YOUT2",
+    "ll_new": -0.501,
+    "ul_new": -0.301
+  },
+  {
+    "item_name": "OS_ZOUT1",
+    "ll_new": -0.5024,
+    "ul_new": -0.3024
+  },
+  {
+    "item_name": "OS_ZOUT2",
+    "ll_new": -0.5019,
+    "ul_new": -0.3019
+  },
+  {
+    "item_name": "OS_AIN",
+    "ll_new": -0.5469,
+    "ul_new": -0.3469
+  },
+  {
+    "item_name": "OS_SDA",
+    "ll_new": -0.546,
+    "ul_new": -0.346
+  },
+  {
+    "item_name": "OS_SCLK",
+    "ll_new": -0.5464,
+    "ul_new": -0.3464
+  },
+  {
+    "item_name": "OS_GPIO0",
+    "ll_new": -0.7621,
+    "ul_new": -0.5621
+  },
+  {
+    "item_name": "OS_GPIO1",
+    "ll_new": -0.7608,
+    "ul_new": -0.5608
+  },
+  {
+    "item_name": "OS_SSB0",
+    "ll_new": -0.5453,
+    "ul_new": -0.3453
+  },
+  {
+    "item_name": "OS_SSB1",
+    "ll_new": -0.546,
+    "ul_new": -0.346
+  },
+  {
+    "item_name": "OS_SCL",
+    "ll_new": -0.5461,
+    "ul_new": -0.3461
+  },
+  {
+    "item_name": "OS_SDAT",
+    "ll_new": -0.5463,
+    "ul_new": -0.3463
+  },
+  {
+    "item_name": "OS_SHORT_P",
+    "ll_new": -0.0992,
+    "ul_new": 0.1008
+  },
+  {
+    "item_name": "OS_VDDC_P",
+    "ll_new": 0.5508,
+    "ul_new": 0.7508
+  },
+  {
+    "item_name": "OS_VDDM_P",
+    "ll_new": 0.4679,
+    "ul_new": 0.6679
+  },
+  {
+    "item_name": "OS_XHP_P",
+    "ll_new": 0.5546,
+    "ul_new": 0.7546
+  },
+  {
+    "item_name": "OS_XHN_P",
+    "ll_new": 0.5532,
+    "ul_new": 0.7532
+  },
+  {
+    "item_name": "OS_YHP_P",
+    "ll_new": 0.5486,
+    "ul_new": 0.7486
+  },
+  {
+    "item_name": "OS_YHN_P",
+    "ll_new": 0.5498,
+    "ul_new": 0.7498
+  },
+  {
+    "item_name": "OS_XHSUP_P",
+    "ll_new": 0.5216,
+    "ul_new": 0.7216
+  },
+  {
+    "item_name": "OS_YHSUP_P",
+    "ll_new": 0.5055,
+    "ul_new": 0.7055
+  },
+  {
+    "item_name": "OS_XOUT1_P",
+    "ll_new": 0.2707,
+    "ul_new": 0.4707
+  },
+  {
+    "item_name": "OS_XOUT2_P",
+    "ll_new": 0.2758,
+    "ul_new": 0.4758
+  },
+  {
+    "item_name": "OS_YOUT1_P",
+    "ll_new": 0.2768,
+    "ul_new": 0.4768
+  },
+  {
+    "item_name": "OS_YOUT2_P",
+    "ll_new": 0.2785,
+    "ul_new": 0.4785
+  },
+  {
+    "item_name": "OS_ZOUT1_P",
+    "ll_new": 0.2781,
+    "ul_new": 0.4781
+  },
+  {
+    "item_name": "OS_ZOUT2_P",
+    "ll_new": 0.2792,
+    "ul_new": 0.4792
+  },
+  {
+    "item_name": "OS_AIN_P",
+    "ll_new": 0.4265,
+    "ul_new": 0.6265
+  },
+  {
+    "item_name": "OS_SDA_P",
+    "ll_new": 0.4276,
+    "ul_new": 0.6276
+  },
+  {
+    "item_name": "OS_SCLK_P",
+    "ll_new": 0.4282,
+    "ul_new": 0.6282
+  },
+  {
+    "item_name": "OS_GPIO0_P",
+    "ll_new": 0.5632,
+    "ul_new": 0.7632
+  },
+  {
+    "item_name": "OS_GPIO1_P",
+    "ll_new": 0.5581,
+    "ul_new": 0.7581
+  },
+  {
+    "item_name": "OS_SSB0_P",
+    "ll_new": 0.4271,
+    "ul_new": 0.6271
+  },
+  {
+    "item_name": "OS_SSB1_P",
+    "ll_new": 0.4272,
+    "ul_new": 0.6272
+  },
+  {
+    "item_name": "OS_SCL_P",
+    "ll_new": 0.4277,
+    "ul_new": 0.6277
+  },
+  {
+    "item_name": "OS_SDAT_P",
+    "ll_new": 0.4278,
+    "ul_new": 0.6278
+  },
+  {
+    "item_name": "P2P_VDDA",
+    "ll_new": -4.8891,
+    "ul_new": 4.9144
+  },
+  {
+    "item_name": "P2P_VDDC",
+    "ll_new": -0.5092,
+    "ul_new": 10.9344
+  },
+  {
+    "item_name": "P2P_VDDM",
+    "ll_new": -0.1,
+    "ul_new": 2.3385
+  },
+  {
+    "item_name": "P2P_VDDIO",
+    "ll_new": -4.8244,
+    "ul_new": 4.8433
+  },
+  {
+    "item_name": "P2P_XHP",
+    "ll_new": -0.1,
+    "ul_new": 0.2114
+  },
+  {
+    "item_name": "P2P_XHN",
+    "ll_new": -0.1,
+    "ul_new": 0.2796
+  },
+  {
+    "item_name": "P2P_YHP",
+    "ll_new": -0.2905,
+    "ul_new": 0.5484
+  },
+  {
+    "item_name": "P2P_YHN",
+    "ll_new": -0.1061,
+    "ul_new": 0.3816
+  },
+  {
+    "item_name": "P2P_XHSUP",
+    "ll_new": -0.1,
+    "ul_new": 0.2299
+  },
+  {
+    "item_name": "P2P_YHSUP",
+    "ll_new": -0.1,
+    "ul_new": 0.3074
+  },
+  {
+    "item_name": "P2P_XOUT1",
+    "ll_new": -0.1,
+    "ul_new": 9.6669
+  },
+  {
+    "item_name": "P2P_XOUT2",
+    "ll_new": -0.1,
+    "ul_new": 9.0605
+  },
+  {
+    "item_name": "P2P_YOUT1",
+    "ll_new": -0.1953,
+    "ul_new": 9.7788
+  },
+  {
+    "item_name": "P2P_YOUT2",
+    "ll_new": -0.1,
+    "ul_new": 9.01
+  },
+  {
+    "item_name": "P2P_ZOUT1",
+    "ll_new": -0.1511,
+    "ul_new": 9.6587
+  },
+  {
+    "item_name": "P2P_ZOUT2",
+    "ll_new": -1.0112,
+    "ul_new": 9.9975
+  },
+  {
+    "item_name": "P2P_AIN",
+    "ll_new": 0.2094,
+    "ul_new": 1.8851
+  },
+  {
+    "item_name": "P2P_SDA",
+    "ll_new": 0.2226,
+    "ul_new": 1.9522
+  },
+  {
+    "item_name": "P2P_SCLK",
+    "ll_new": 0.1911,
+    "ul_new": 1.9143
+  },
+  {
+    "item_name": "P2P_GPIO0",
+    "ll_new": -0.1,
+    "ul_new": 0.1214
+  },
+  {
+    "item_name": "P2P_GPIO1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SSB0",
+    "ll_new": 0.2086,
+    "ul_new": 1.9753
+  },
+  {
+    "item_name": "P2P_SSB1",
+    "ll_new": 0.2171,
+    "ul_new": 1.9505
+  },
+  {
+    "item_name": "P2P_SCL",
+    "ll_new": 0.2118,
+    "ul_new": 1.9585
+  },
+  {
+    "item_name": "P2P_SDAT",
+    "ll_new": -0.2926,
+    "ul_new": 2.4629
+  },
+  {
+    "item_name": "LKG_XHP",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_XHN",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_YHP",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_YHN",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_XHSUP",
+    "ll_new": -0.1012,
+    "ul_new": 0.1001
+  },
+  {
+    "item_name": "LKG_YHSUP",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_AIN",
+    "ll_new": -0.1874,
+    "ul_new": 0.131
+  },
+  {
+    "item_name": "LKG_SDA",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SCLK",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_GPIO0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_GPIO1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SSB0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SSB1",
+    "ll_new": -1.1397,
+    "ul_new": 1.1193
+  },
+  {
+    "item_name": "LKG_SCL",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SDAT",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_XOUT1",
+    "ll_new": -1.158,
+    "ul_new": 1.1328
+  },
+  {
+    "item_name": "LKG_XOUT2",
+    "ll_new": -1.7719,
+    "ul_new": 1.7431
+  },
+  {
+    "item_name": "LKG_YOUT1",
+    "ll_new": -1.6128,
+    "ul_new": 1.5847
+  },
+  {
+    "item_name": "LKG_YOUT2",
+    "ll_new": -1.1607,
+    "ul_new": 1.1349
+  },
+  {
+    "item_name": "LKG_ZOUT1",
+    "ll_new": -2.1667,
+    "ul_new": 2.1345
+  },
+  {
+    "item_name": "LKG_ZOUT2",
+    "ll_new": -1.6195,
+    "ul_new": 1.5918
+  },
+  {
+    "item_name": "LKG_XHP_Normal",
+    "ll_new": -1.1209,
+    "ul_new": 1.1251
+  },
+  {
+    "item_name": "LKG_XHN_Normal",
+    "ll_new": -1.12,
+    "ul_new": 1.1267
+  },
+  {
+    "item_name": "LKG_YHP_Normal",
+    "ll_new": -1.1201,
+    "ul_new": 1.1271
+  },
+  {
+    "item_name": "LKG_YHN_Normal",
+    "ll_new": -1.1197,
+    "ul_new": 1.1259
+  },
+  {
+    "item_name": "LKG_XHSUP_Normal",
+    "ll_new": -0.5048,
+    "ul_new": 0.5085
+  },
+  {
+    "item_name": "LKG_YHSUP_Normal",
+    "ll_new": -0.5048,
+    "ul_new": 0.5088
+  },
+  {
+    "item_name": "LKG_AIN_Normal",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SDA_Normal",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_GPIO0_Normal",
+    "ll_new": -1.1196,
+    "ul_new": 1.1272
+  },
+  {
+    "item_name": "LKG_SCLK_Normal",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_GPIO1_Normal",
+    "ll_new": -1.1184,
+    "ul_new": 1.1269
+  },
+  {
+    "item_name": "LKG_SSB0_Normal",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SSB1_Normal",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SCL_Normal",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_SDAT_Normal",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "LKG_XOUT1_Normal",
+    "ll_new": -1.1285,
+    "ul_new": 1.1324
+  },
+  {
+    "item_name": "LKG_XOUT2_Normal",
+    "ll_new": -1.1259,
+    "ul_new": 1.1293
+  },
+  {
+    "item_name": "LKG_YOUT1_Normal",
+    "ll_new": -1.1313,
+    "ul_new": 1.1343
+  },
+  {
+    "item_name": "LKG_YOUT2_Normal",
+    "ll_new": -1.1273,
+    "ul_new": 1.1295
+  },
+  {
+    "item_name": "LKG_ZOUT1_Normal",
+    "ll_new": -1.1282,
+    "ul_new": 1.1306
+  },
+  {
+    "item_name": "LKG_ZOUT2_Normal",
+    "ll_new": -1.1274,
+    "ul_new": 1.1303
+  }
+]

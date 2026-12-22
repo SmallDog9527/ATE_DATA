@@ -1,0 +1,92 @@
+[
+  {
+    "item_name": "KEL_VIN",
+    "ll_new": -0.7815,
+    "ul_new": 2.4551
+  },
+  {
+    "item_name": "KEL_PMID",
+    "ll_new": -0.8238,
+    "ul_new": 1.5095
+  },
+  {
+    "item_name": "KEL_VOUT",
+    "ll_new": 0.7443,
+    "ul_new": 3.8398
+  },
+  {
+    "item_name": "KEL_CFH1",
+    "ll_new": -0.8688,
+    "ul_new": 1.5289
+  },
+  {
+    "item_name": "KEL_CFH2",
+    "ll_new": -1.1454,
+    "ul_new": 1.8552
+  },
+  {
+    "item_name": "KEL_CFL1",
+    "ll_new": -1.4928,
+    "ul_new": 2.1145
+  },
+  {
+    "item_name": "KEL_CF2",
+    "ll_new": -1.1884,
+    "ul_new": 1.686
+  },
+  {
+    "item_name": "KEL_GND",
+    "ll_new": -0.4995,
+    "ul_new": 2.3932
+  },
+  {
+    "item_name": "OS_SHORT",
+    "ll_new": -0.094,
+    "ul_new": 0.106
+  },
+  {
+    "item_name": "OS_SOME_OPEN",
+    "ll_new": -0.099,
+    "ul_new": 0.101
+  },
+  {
+    "item_name": "OS_ALL_OPEN",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "OS_VIN",
+    "ll_new": -0.6466,
+    "ul_new": -0.4466
+  },
+  {
+    "item_name": "OS_PMID",
+    "ll_new": -0.4716,
+    "ul_new": -0.2716
+  },
+  {
+    "item_name": "OS_VOUT",
+    "ll_new": -0.3921,
+    "ul_new": -0.1921
+  },
+  {
+    "item_name": "OS_VBUS",
+    "ll_new": -0.753,
+    "ul_new": -0.553
+  },
+  {
+    "item_name": "OS_BATP",
+    "ll_new": -0.6262,
+    "ul_new": -0.4262
+  },
+  {
+    "item_name": "OS_BATN",
+    "ll_new": -0.9145,
+    "ul_new": -0.7145
+  },
+  {
+    "item_name": "OS_GPP",
+    "ll_new": -0.6267,
+    "ul_new": -0.4267
+  }
+]

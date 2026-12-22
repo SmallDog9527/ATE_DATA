@@ -268,6 +268,18 @@ def get_test_items_summary(
     return result
 
 
+def _same_limit_value(a, b):
+    """Return True when two limit values are equivalent for skip decisions."""
+    if a is None and b is None:
+        return True
+    if a is None or b is None:
+        return False
+    try:
+        return float(a) == float(b)
+    except (TypeError, ValueError):
+        return False
+
+
 @router.post("/lot/{lot_id}/recalc_all_limits")
 def recalc_all_limits(
     lot_id: int,
@@ -344,10 +356,6 @@ def recalc_all_limits(
         if col not in orig_limits:
             continue
             
-        # Skip check if the column is untouched and has invalid original limits
-        if col not in custom_limits and col in invalid_cols:
-            continue
-            
         vals = pd.to_numeric(df[col], errors='coerce').values
         orig_ll, orig_ul = orig_limits[col]
         
@@ -358,6 +366,13 @@ def recalc_all_limits(
             ul_new = ul_custom if ul_custom is not None else orig_ul
         else:
             ll_new, ul_new = orig_ll, orig_ul
+
+        # A custom entry equal to the original limits counts as untouched, so an
+        # invalid original-limit column is still skipped (TrimCode / zero-stdev
+        # rows copy the original limits into ll_new / ul_new).
+        limits_unchanged = _same_limit_value(ll_new, orig_ll) and _same_limit_value(ul_new, orig_ul)
+        if limits_unchanged and col in invalid_cols:
+            continue
             
         # Check how it affects ALL dies in the lot (Absolute Yield)
         col_pass = np.ones(len(df), dtype=bool)
@@ -519,10 +534,6 @@ def recalc_multi_lot_limits(
             if col not in orig_limits:
                 continue
                 
-            # Skip check if the column is untouched and has invalid original limits
-            if col not in custom_limits and col in invalid_cols:
-                continue
-                
             vals = pd.to_numeric(df[col], errors='coerce').values
             orig_ll, orig_ul = orig_limits[col]
             
@@ -533,6 +544,13 @@ def recalc_multi_lot_limits(
                 ul_new = ul_custom if ul_custom is not None else orig_ul
             else:
                 ll_new, ul_new = orig_ll, orig_ul
+
+            # A custom entry equal to the original limits counts as untouched, so an
+            # invalid original-limit column is still skipped (TrimCode / zero-stdev
+            # rows copy the original limits into ll_new / ul_new).
+            limits_unchanged = _same_limit_value(ll_new, orig_ll) and _same_limit_value(ul_new, orig_ul)
+            if limits_unchanged and col in invalid_cols:
+                continue
                 
             # Check how it affects ALL dies in the lot
             col_pass = np.ones(len(df), dtype=bool)
@@ -2370,31 +2388,71 @@ def get_retest_analysis(
     sites: str = Query("all"),
     db: Session = Depends(get_db),
 ):
-    """复测分析：Bin转移情况"""
+    """Analyze retest bin transitions and unretested fail dies."""
     lot = db.query(Lot).filter(Lot.id == lot_id).first()
     if not lot or not lot.parquet_path:
-        raise HTTPException(status_code=404, detail="数据不存在")
+        raise HTTPException(status_code=404, detail="Lot data not found")
 
     import pandas as pd
+    from collections import defaultdict
+
     df = pd.read_parquet(lot.parquet_path)
 
+    empty_totals = {
+        "total_retest_dies": 0,
+        "fail_to_pass": 0,
+        "pass_to_fail": 0,
+        "fail_to_fail": 0,
+        "fail_to_fail_change": 0,
+        "fail_to_fail_same": 0,
+        "pass_to_pass": 0,
+        "unretested_fail": 0,
+    }
+
     if 'X_COORD' not in df.columns or 'Y_COORD' not in df.columns:
-        return {"has_retest": False, "details": [], "summary": []}
+        return {
+            "has_retest": False,
+            "details": [],
+            "summary": [],
+            "unretested_summary": [],
+            "unretested_details": [],
+            "totals": empty_totals,
+        }
 
     df = df.dropna(subset=['X_COORD', 'Y_COORD', 'SOFT_BIN'])
 
-    # Site过滤
+    # Track full wafer test count per coordinate before site filtering
+    full_coord_counts = df.groupby(['X_COORD', 'Y_COORD']).size().to_dict()
+
+    # Apply site filter
     if sites != 'all':
         site_list = [int(s) for s in sites.split(',')]
         df = df[df['SITE_NUM'].isin(site_list)]
 
-    # 找复测坐标（出现超过一次）
+    pass_bins = set(_get_pass_bins(lot_id, db))
+
+    # Group by wafer coordinate to separate retested dies and unretested fail dies
     coord_groups = df.groupby(['X_COORD', 'Y_COORD'])
     retest_details = []
+    unretested_details = []
+    unretested_counts = defaultdict(int)
 
     for (x, y), group in coord_groups:
         if len(group) < 2:
+            if full_coord_counts.get((x, y), len(group)) == 1:
+                first = group.iloc[0]
+                first_bin = int(first['SOFT_BIN'])
+                first_site = int(first['SITE_NUM'])
+                if first_bin not in pass_bins:
+                    unretested_counts[first_bin] += 1
+                    unretested_details.append({
+                        "x": int(x),
+                        "y": int(y),
+                        "site": first_site,
+                        "bin": first_bin,
+                    })
             continue
+
         first = group.iloc[0]
         last = group.iloc[-1]
 
@@ -2402,11 +2460,6 @@ def get_retest_analysis(
         last_bin = int(last['SOFT_BIN'])
         first_site = int(first['SITE_NUM'])
         last_site = int(last['SITE_NUM'])
-
-        # 获取bin名称
-        bin_defs: dict = {}
-        if hasattr(lot, '_bin_defs'):
-            bin_defs = lot._bin_defs
 
         retest_details.append({
             "x": int(x),
@@ -2419,23 +2472,21 @@ def get_retest_analysis(
             "retest_count": len(group) - 1,
         })
 
+    unretested_summary = [
+        {"bin": b, "count": cnt}
+        for b, cnt in sorted(unretested_counts.items(), key=lambda item: (-item[1], item[0]))
+    ]
+
     if not retest_details:
-        return {"has_retest": False, "details": [], "summary": [], "totals": {}}
-
-    # 获取pass bins
-    bin_defs_data = db.query(BinSummary).filter(
-        and_(BinSummary.lot_id == lot_id, BinSummary.site == 0,
-             BinSummary.data_range == 'final')
-    ).all()
-
-    # 用数量最多的bin判断pass（临时逻辑，后续可从bin定义读）
-    pass_bins_query = db.query(BinSummary).filter(
-        and_(BinSummary.lot_id == lot_id, BinSummary.site == 0,
-             BinSummary.data_range == 'final')
-    ).all()
-
-    from app.api.routes.analysis import _get_pass_bins
-    pass_bins = _get_pass_bins(lot_id, db)
+        empty_totals["unretested_fail"] = len(unretested_details)
+        return {
+            "has_retest": False,
+            "details": [],
+            "summary": [],
+            "unretested_summary": unretested_summary,
+            "unretested_details": unretested_details,
+            "totals": empty_totals,
+        }
 
     def get_direction(fb, lb):
         fb_pass = fb in pass_bins
@@ -2449,8 +2500,7 @@ def get_retest_analysis(
         else:
             return "fail_fail"
 
-    # 转移汇总：按 first_bin → last_bin 分组统计
-    from collections import defaultdict
+    # Aggregate bin transition counts by (first_bin, last_bin)
     transfer_counts = defaultdict(int)
     for d in retest_details:
         key = (d['first_bin'], d['last_bin'])
@@ -2483,15 +2533,17 @@ def get_retest_analysis(
         "fail_to_fail_change": fail_to_fail_change,
         "fail_to_fail_same": fail_to_fail_same,
         "pass_to_pass": pass_to_pass,
+        "unretested_fail": len(unretested_details),
     }
 
     return {
         "has_retest": True,
         "details": retest_details,
         "summary": summary,
+        "unretested_summary": unretested_summary,
+        "unretested_details": unretested_details,
         "totals": totals,
     }
-
 
 def _get_pass_bins(lot_id: int, db) -> list:
     """Infer pass bins from bin_summary, defaulting to [1, 2]."""
@@ -2512,6 +2564,129 @@ def _get_pass_bins(lot_id: int, db) -> list:
                 if b.bin_name and 'pass' in b.bin_name.lower():
                     pass_bins.add(b.bin_number)
     return sorted(list(pass_bins))
+
+
+@router.get("/lot/{lot_id}/coord_fail_compare")
+def get_coord_fail_compare(
+    lot_id: int,
+    x: int = Query(...),
+    y: int = Query(...),
+    sites: str = Query("all"),
+    db: Session = Depends(get_db),
+):
+    """
+    Compare failed item values across all test runs (including retests, without
+    deduplication) at a given (X, Y) wafer coordinate. Used by the retest
+    analysis detail panel to inspect before/after failure data.
+    """
+    import json
+    import pyarrow.parquet as pq
+
+    lot = db.query(Lot).filter(Lot.id == lot_id).first()
+    if not lot or not lot.parquet_path or not os.path.exists(lot.parquet_path):
+        raise HTTPException(status_code=404, detail="Data file not found on server")
+
+    try:
+        parquet_file = pq.ParquetFile(lot.parquet_path)
+        available_cols = set(parquet_file.schema.names)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read Parquet schema: {e}")
+
+    if 'X_COORD' not in available_cols or 'Y_COORD' not in available_cols:
+        return {"x": x, "y": y, "pass_bins": [], "runs": []}
+
+    pass_bins = _get_pass_bins(lot_id, db)
+
+    # Per-item limits: DB TestItem (site=0) overridden by saved custom limits
+    # (custom entries fall back to the original limit when a side is None)
+    items = db.query(TestItem).filter(
+        and_(TestItem.lot_id == lot_id, TestItem.site == 0)
+    ).order_by(TestItem.item_number).all()
+
+    limits = {}
+    for it in items:
+        if it.item_name in available_cols:
+            limits[it.item_name] = {
+                "item_number": it.item_number,
+                "ll": it.lower_limit,
+                "ul": it.upper_limit,
+            }
+
+    custom_limits_path = os.path.join(CUSTOM_LIMITS_DIR, f"lot_{lot_id}.json")
+    if os.path.exists(custom_limits_path):
+        try:
+            with open(custom_limits_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            for entry in saved:
+                name = entry.get("item_name")
+                if name and name in limits:
+                    ll_new = entry.get("ll_new")
+                    ul_new = entry.get("ul_new")
+                    if ll_new is not None:
+                        limits[name]["ll"] = ll_new
+                    if ul_new is not None:
+                        limits[name]["ul"] = ul_new
+        except Exception:
+            pass
+
+    cols_to_load = ['X_COORD', 'Y_COORD']
+    if 'SITE_NUM' in available_cols:
+        cols_to_load.append('SITE_NUM')
+    if 'SOFT_BIN' in available_cols:
+        cols_to_load.append('SOFT_BIN')
+    for name in limits:
+        if name not in cols_to_load:
+            cols_to_load.append(name)
+
+    try:
+        df = pd.read_parquet(lot.parquet_path, columns=cols_to_load)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read Parquet data: {e}")
+
+    x_series = pd.to_numeric(df['X_COORD'], errors='coerce')
+    y_series = pd.to_numeric(df['Y_COORD'], errors='coerce')
+    matched = df[(x_series == x) & (y_series == y)]
+
+    # Apply the same site filter as the retest analysis view
+    if sites != 'all' and 'SITE_NUM' in matched.columns:
+        site_list = [int(s) for s in sites.split(',')]
+        matched = matched[pd.to_numeric(matched['SITE_NUM'], errors='coerce').isin(site_list)]
+
+    runs = []
+    for run_index, (_, row) in enumerate(matched.iterrows(), start=1):
+        fails = []
+        for name, lim in limits.items():
+            val = pd.to_numeric(row.get(name), errors='coerce')
+            if pd.isna(val):
+                continue
+            ll = lim["ll"]
+            ul = lim["ul"]
+            fail_type = None
+            if ll is not None and float(val) < float(ll):
+                fail_type = "under"
+            elif ul is not None and float(val) > float(ul):
+                fail_type = "over"
+            if fail_type is None:
+                continue
+            fails.append({
+                "item_number": lim["item_number"],
+                "item_name": name,
+                "value": float(val),
+                "lower_limit": ll,
+                "upper_limit": ul,
+                "fail_type": fail_type,
+            })
+        site_val = row.get('SITE_NUM')
+        bin_val = row.get('SOFT_BIN')
+        runs.append({
+            "run_index": run_index,
+            "site": int(site_val) if pd.notna(site_val) else None,
+            "soft_bin": int(bin_val) if pd.notna(bin_val) else None,
+            "pass": (int(bin_val) in pass_bins) if pd.notna(bin_val) else None,
+            "fails": fails,
+        })
+
+    return {"x": x, "y": y, "pass_bins": pass_bins, "runs": runs}
 
 
 @router.get("/lot/{lot_id}/param_data")
@@ -3215,6 +3390,22 @@ def get_trim_step_data(
     if filter_type == 'pass' and 'SOFT_BIN' in df.columns:
         df = df[pd.to_numeric(df['SOFT_BIN'], errors='coerce').fillna(-1).astype(int).isin([1, 2])].copy()
 
+    # Keep only scanned dies: exclude non-scanned dies whose scan steps (step >= 1) are all 0 or NaN
+    if len(valid_step_cols) >= 2:
+        scan_rest_cols = valid_step_cols[1:]
+        rest_num = df[scan_rest_cols].apply(pd.to_numeric, errors='coerce')
+        scanned_mask = (rest_num.notna() & (rest_num != 0)).any(axis=1)
+        if scanned_mask.any():
+            df = df[scanned_mask].copy()
+
+    # Identify disabled or unscanned step columns (step >= 1 where all values are 0 or NaN)
+    empty_step_cols = set()
+    for step_idx, step_name in enumerate(valid_step_cols):
+        if step_idx >= 1:
+            col_num = pd.to_numeric(df[step_name], errors='coerce').dropna()
+            if len(col_num) == 0 or (col_num == 0).all():
+                empty_step_cols.add(step_name)
+
     # Query TestItem metadata
     test_items = db.query(TestItem).filter(
         and_(
@@ -3246,22 +3437,29 @@ def get_trim_step_data(
             if custom_ul is not None:
                 ul = custom_ul
 
-        step_vals = df[step_name].dropna().values.astype(float)
-        filtered_all = apply_filter(step_vals, filter_type, ll, ul, sigma, custom_min, custom_max)
-        all_stats = calc_param_stats(filtered_all, ll, ul, len(filtered_all))
+        if step_name in empty_step_cols:
+            all_stats = calc_param_stats(np.array([], dtype=float), ll, ul, 0)
+            stats_by_site = {}
+            if 'SITE_NUM' in df.columns:
+                for s in sites_list:
+                    stats_by_site[s] = calc_param_stats(np.array([], dtype=float), ll, ul, 0)
+        else:
+            step_vals = df[step_name].dropna().values.astype(float)
+            filtered_all = apply_filter(step_vals, filter_type, ll, ul, sigma, custom_min, custom_max)
+            all_stats = calc_param_stats(filtered_all, ll, ul, len(filtered_all))
 
-        # Per-site stats
-        stats_by_site = {}
-        if 'SITE_NUM' in df.columns:
-            for s in sites_list:
-                s_df = df[df['SITE_NUM'] == s]
-                if step_name in s_df.columns:
-                    s_vals = s_df[step_name].dropna().values.astype(float)
-                    s_filtered = apply_filter(s_vals, filter_type, ll, ul, sigma, custom_min, custom_max)
-                    s_stats = calc_param_stats(s_filtered, ll, ul, len(s_filtered))
-                    stats_by_site[s] = s_stats
-                else:
-                    stats_by_site[s] = None
+            # Per-site stats
+            stats_by_site = {}
+            if 'SITE_NUM' in df.columns:
+                for s in sites_list:
+                    s_df = df[df['SITE_NUM'] == s]
+                    if step_name in s_df.columns:
+                        s_vals = s_df[step_name].dropna().values.astype(float)
+                        s_filtered = apply_filter(s_vals, filter_type, ll, ul, sigma, custom_min, custom_max)
+                        s_stats = calc_param_stats(s_filtered, ll, ul, len(s_filtered))
+                        stats_by_site[s] = s_stats
+                    else:
+                        stats_by_site[s] = None
 
         steps_result.append({
             "step_index": step_idx,
@@ -3286,11 +3484,14 @@ def get_trim_step_data(
 
         points = []
         for step_idx, step_name in enumerate(valid_step_cols):
-            val = row[step_name]
-            if pd.notna(val):
-                points.append([step_idx, round(float(val), 6)])
-            else:
+            if step_name in empty_step_cols:
                 points.append([step_idx, None])
+            else:
+                val = row[step_name]
+                if pd.notna(val):
+                    points.append([step_idx, round(float(val), 6)])
+                else:
+                    points.append([step_idx, None])
 
         curves.append({
             "die_id": row_idx,

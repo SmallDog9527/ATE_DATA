@@ -77,6 +77,8 @@ def _is_transient_ftp_error(exc: Exception) -> bool:
         "broken pipe",
         "timed out",
         "too many connections",
+        "maximum number of clients",
+        "incomplete download",
         "421 ",
         "421-",
         "eof",
@@ -220,12 +222,75 @@ class ImplicitFTP_TLS(ftplib.FTP_TLS):
 # ──────────────────────────────────────────
 _file_in_progress: set = set()
 _file_in_progress_lock = threading.Lock()
+# FTP log ids currently being parsed (including parsing subprocesses)
+_parse_in_progress: set = set()
+
+# Failure message classification helpers.
+# System-side failures (service restart, snapshot reset, watchdog reset) must not
+# consume the per-file retry quota because the source file itself was never proven bad.
+_NON_COUNTING_FAILURE_PREFIXES = (
+    'service restarted unexpectedly',
+    'reset to failed before ftp scan',
+    'processing timeout',
+    'requeued after service restart',
+)
+# Permanent source-data errors: retrying can never succeed until the FTP source is fixed.
+_PERMANENT_SOURCE_ERROR_TOKENS = (
+    'bad crc-32',
+    'crc-32',
+    'badzipfile',
+    'bad zip file',
+    'file is not a zip file',
+    'not a zip file',
+    'corrupt zip',
+    'source corrupted',
+)
+
+
+def _is_permanent_source_error(exc: Exception) -> bool:
+    """Return True when the error indicates corrupted source data (permanent failure)."""
+    msg = str(exc or '').lower()
+    if any(tok in msg for tok in _PERMANENT_SOURCE_ERROR_TOKENS):
+        return True
+    try:
+        import zipfile
+        if isinstance(exc, (zipfile.BadZipFile, zipfile.LargeZipFile)):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _is_permanent_failure_message(error_msg: str) -> bool:
+    """Return True when a stored error message represents a permanent source-data failure."""
+    msg = (error_msg or '').strip().lower()
+    if not msg:
+        return False
+    return msg.startswith('[source corrupted]') or any(tok in msg for tok in _PERMANENT_SOURCE_ERROR_TOKENS)
+
+
+def _is_system_failure_message(error_msg: str) -> bool:
+    """Return True when a stored error message was caused by the system itself."""
+    msg = (error_msg or '').strip().lower()
+    return any(msg.startswith(prefix) for prefix in _NON_COUNTING_FAILURE_PREFIXES)
+
+
+def _log_has_active_worker(log) -> bool:
+    """Return True when this log is currently handled by a live download/parse worker."""
+    key = (getattr(log, 'osat_id', None), getattr(log, 'remote_path', None))
+    with _file_in_progress_lock:
+        if key in _file_in_progress:
+            return True
+        if getattr(log, 'id', None) in _parse_in_progress:
+            return True
+    return False
 
 # Concurrent execution lock for OSAT fetch jobs
 # Concurrent execution lock for OSAT fetch jobs with start timestamp tracking
 _osat_in_progress: dict = {}
 _osat_in_progress_lock = threading.Lock()
 _OSAT_FETCH_TIMEOUT_SECONDS = 1800.0  # 30 minutes maximum lock duration
+_LONG_TRANSFER_SOCKET_TIMEOUT = 7200  # 2 hours per-file FTP socket timeout for retry-all-failed large-file mode
 
 
 class SftpAdapter:
@@ -326,8 +391,13 @@ def _make_sftp(osat) -> SftpAdapter:
 # FTP 连接工厂（每次新建，线程安全）
 # ──────────────────────────────────────────
 
-def _make_ftp(osat):
-    """建立 FTP 或 SFTP 连接并登录（被调用方需自行 close()/quit()）"""
+def _make_ftp(osat, socket_timeout: int = 300):
+    """建立 FTP 或 SFTP 连接并登录（被调用方需自行 close()/quit()）
+
+    socket_timeout: socket inactivity timeout in seconds for control and
+    data connections. Default 300s keeps the original behavior; large-file
+    retry runs may pass an extended value (e.g. 7200s).
+    """
     protocol = getattr(osat, "protocol", "ftp") or "ftp"
     if protocol == "sftp":
         return _make_sftp(osat)
@@ -338,10 +408,10 @@ def _make_ftp(osat):
     try:
         if encryption == "implicit_tls_required":
             ftp = ImplicitFTP_TLS()
-            ftp.connect(osat.ftp_host, osat.ftp_port or 990, timeout=300)
+            ftp.connect(osat.ftp_host, osat.ftp_port or 990, timeout=socket_timeout)
         elif encryption in ("explicit_tls_optional", "explicit_tls_required"):
             ftp = ftplib.FTP_TLS()
-            ftp.connect(osat.ftp_host, osat.ftp_port, timeout=300)
+            ftp.connect(osat.ftp_host, osat.ftp_port, timeout=socket_timeout)
             try:
                 ftp.auth()
             except Exception:
@@ -349,7 +419,7 @@ def _make_ftp(osat):
                     raise
         else:
             ftp = ftplib.FTP()
-            ftp.connect(osat.ftp_host, osat.ftp_port, timeout=300)
+            ftp.connect(osat.ftp_host, osat.ftp_port, timeout=socket_timeout)
         # Use UTF-8 encoding for FTP filenames to support Chinese characters
         ftp.encoding = 'utf-8'
         ftp.login(osat.ftp_user, password)
@@ -525,6 +595,17 @@ _MAX_FAIL_RETRIES = 3
 PROCESSING_TIMEOUT_MINUTES = 30   # Records stuck in processing for more than this many minutes are marked as failed
 _DOWNLOAD_WORKERS = 3            # Number of concurrent FTP download threads (matched to Semaphore limit)
 _PARSE_WORKERS = 5
+# Large files on slow WAN links (e.g. CMC FTP ~0.5 MB/s) need a longer inactivity window
+# so a healthy slow transfer is not aborted by the default 300s socket timeout.
+_LARGE_FILE_SOCKET_TIMEOUT_THRESHOLD = 100 * 1024 * 1024  # 100 MB
+_LARGE_FILE_SOCKET_TIMEOUT = 900                            # 15 minutes inactivity timeout
+
+
+def _effective_download_timeout(base_timeout: int, file_size: int) -> int:
+    """Return the per-file socket inactivity timeout based on remote size."""
+    if file_size and file_size >= _LARGE_FILE_SOCKET_TIMEOUT_THRESHOLD:
+        return max(int(base_timeout), _LARGE_FILE_SOCKET_TIMEOUT)
+    return int(base_timeout)
 
 def get_parse_workers_count() -> int:
     from datetime import datetime
@@ -543,18 +624,66 @@ def get_parse_workers_count() -> int:
         return 4                # 并发解析线程数
 
 
+def _get_failed_path_stats(db, osat_id: int):
+    """
+    Classify failed FTP log rows for one OSAT.
+
+    Returns:
+      failed_paths: all remote paths that have at least one failed row
+      failure_counts: retryable failure count per path (system-side failures excluded)
+      last_counting_fail: latest retryable failure time per path
+      last_any_fail: latest failure time per path (including system-side failures)
+      permanent_failed: paths blocked by permanent source-data errors
+    """
+    from app.models.ftp_upload_log import FtpUploadLog
+
+    rows = db.query(
+        FtpUploadLog.remote_path,
+        FtpUploadLog.uploaded_at,
+        FtpUploadLog.error_msg,
+    ).filter(
+        FtpUploadLog.osat_id == osat_id,
+        FtpUploadLog.status == 'failed',
+    ).all()
+
+    failed_paths = set()
+    permanent_failed = set()
+    failure_counts = {}
+    last_counting_fail = {}
+    last_any_fail = {}
+
+    for path, fail_time, error_msg in rows:
+        failed_paths.add(path)
+        if fail_time is not None:
+            previous_any = last_any_fail.get(path)
+            if previous_any is None or fail_time > previous_any:
+                last_any_fail[path] = fail_time
+        if _is_permanent_failure_message(error_msg):
+            permanent_failed.add(path)
+            continue
+        if _is_system_failure_message(error_msg):
+            continue
+        failure_counts[path] = failure_counts.get(path, 0) + 1
+        if fail_time is not None:
+            previous = last_counting_fail.get(path)
+            if previous is None or fail_time > previous:
+                last_counting_fail[path] = fail_time
+
+    return failed_paths, failure_counts, last_counting_fail, last_any_fail, permanent_failed
+
+
 def get_new_files(db, osat_id: int, all_remote_paths: list) -> list:
     """
     Check ftp_upload_logs to filter out remote paths that are already processed.
     Excluded cases:
     1. status='success' or 'processing' or 'pending' or 'downing'
-    2. status='failed' and total failures >= _MAX_FAIL_RETRIES
+    2. status='failed' and retryable failures >= _MAX_FAIL_RETRIES
     3. status='failed' and within the retry backoff window
     4. status='failed' due to parsing error (should not be re-downloaded)
+    5. status='failed' due to a permanent source-data error
+    System-side failures (restart / snapshot reset / watchdog reset) do not count toward the retry limit.
     """
     from app.models.ftp_upload_log import FtpUploadLog
-    from sqlalchemy import func
-    from datetime import datetime, timezone
 
     already_done = set(
         row.remote_path
@@ -566,31 +695,25 @@ def get_new_files(db, osat_id: int, all_remote_paths: list) -> list:
         .all()
     )
 
-    failure_stats = db.query(
-        FtpUploadLog.remote_path,
-        func.count(FtpUploadLog.id).label('fail_count'),
-        func.max(FtpUploadLog.uploaded_at).label('last_fail_time')
-    ).filter(
-        FtpUploadLog.osat_id == osat_id,
-        FtpUploadLog.status == 'failed'
-    ).group_by(FtpUploadLog.remote_path).all()
+    _failed_paths, failure_counts, last_counting_fail, last_any_fail, permanent_failed = _get_failed_path_stats(db, osat_id)
 
     too_many_failures = set()
     too_soon_to_retry = set()
     now = datetime.now(timezone.utc).replace(tzinfo=None)
 
-    for path, fail_count, last_fail_time in failure_stats:
+    for path, fail_count in failure_counts.items():
         if fail_count >= _MAX_FAIL_RETRIES:
             too_many_failures.add(path)
             continue
-        
+
         if fail_count == 1:
             backoff_minutes = 10
         elif fail_count == 2:
             backoff_minutes = 30
         else:
             backoff_minutes = 60
-            
+
+        last_fail_time = last_counting_fail.get(path) or last_any_fail.get(path)
         last_fail_time_naive = last_fail_time.replace(tzinfo=None) if last_fail_time else now
         if (now - last_fail_time_naive).total_seconds() < backoff_minutes * 60:
             too_soon_to_retry.add(path)
@@ -613,12 +736,12 @@ def get_new_files(db, osat_id: int, all_remote_paths: list) -> list:
         print(f"[ftp_fetch] Filtered {len(too_soon_to_retry)} files in backoff period")
     if parse_failed:
         print(f"[ftp_fetch] Filtered {len(parse_failed)} files that failed during parsing")
+    if permanent_failed:
+        print(f"[ftp_fetch] Filtered {len(permanent_failed)} files with permanent source-data errors")
 
-    excluded = already_done | too_many_failures | too_soon_to_retry | parse_failed
+    excluded = already_done | too_many_failures | too_soon_to_retry | parse_failed | permanent_failed
     return [p for p in all_remote_paths if p not in excluded]
-# ??????????????????????????????????????????
-# ?? processing ????
-# ??????????????????????????????????????????
+# ──────────────────────────────────────────
 
 def _reset_stuck_processing_logs(db) -> int:
     """
@@ -629,8 +752,10 @@ def _reset_stuck_processing_logs(db) -> int:
     from app.models.ftp_upload_log import FtpUploadLog
     from sqlalchemy import func
 
+    # Only real work states can stall. 'pending' is a queue state and must not be
+    # timed out here: the download worker may still be waiting for a connection slot.
     stuck = db.query(FtpUploadLog).filter(
-        FtpUploadLog.status.in_(['processing', 'downing', 'pending']),
+        FtpUploadLog.status.in_(['processing', 'downing']),
         FtpUploadLog.uploaded_at < func.now() - timedelta(minutes=PROCESSING_TIMEOUT_MINUTES)
     ).all()
 
@@ -638,6 +763,9 @@ def _reset_stuck_processing_logs(db) -> int:
     now_ts = time.time()
     stuck_to_reset = []
     for log in stuck:
+        # Never reset a row that still has a live download/parse worker.
+        if _log_has_active_worker(log):
+            continue
         if log.status == 'downing':
             local_file = os.path.join(DOWNLOAD_DIR, f"{log.id}_{log.filename}")
             if os.path.exists(local_file):
@@ -646,17 +774,13 @@ def _reset_stuck_processing_logs(db) -> int:
                         continue
                 except Exception:
                     pass
-            _lock_key = (log.osat_id, log.remote_path)
-            with _file_in_progress_lock:
-                if _lock_key in _file_in_progress:
-                    continue
         stuck_to_reset.append(log)
 
     count = len(stuck_to_reset)
     for log in stuck_to_reset:
         log.status = 'failed'
         log.error_msg = (
-            f'Processing timeout (not completed within {PROCESSING_TIMEOUT_MINUTES} minutes, automatically marked as failed)'
+            f'Processing timeout (no active worker and no progress for {PROCESSING_TIMEOUT_MINUTES} minutes, automatically reset)'
         )
         print(f"[ftp_fetch] ⏰ Timeout reset: {log.filename} "
               f"(id={log.id}, started={log.uploaded_at})")
@@ -676,23 +800,41 @@ def _reset_stuck_processing_logs(db) -> int:
 
 def _reset_all_unfinished_logs(db) -> int:
     """
-    Reset ALL unfinished logs (processing/downing/pending) across ALL OSATs to failed.
+    Reset stale unfinished logs (processing/downing/pending) across ALL OSATs to failed.
     Called before FTP scan to ensure clean state for re-processing after scan completes.
+    Rows with a live download/parse worker (or a freshly updated partial file) are skipped
+    so an active transfer is never interrupted by a scan snapshot run.
     Returns the count of reset records.
     """
     from app.models.ftp_upload_log import FtpUploadLog
 
+    DOWNLOAD_DIR = "/tmp/FTP/download"
+    now_ts = time.time()
     unfinished = db.query(FtpUploadLog).filter(
         FtpUploadLog.status.in_(['processing', 'downing', 'pending'])
     ).all()
 
-    count = len(unfinished)
+    reset_logs = []
     for log in unfinished:
+        if _log_has_active_worker(log):
+            continue
+        if log.status == 'downing':
+            local_file = os.path.join(DOWNLOAD_DIR, f"{log.id}_{log.filename}")
+            if os.path.exists(local_file):
+                try:
+                    if now_ts - os.path.getmtime(local_file) < 600:
+                        continue
+                except Exception:
+                    pass
+        reset_logs.append(log)
+
+    count = len(reset_logs)
+    for log in reset_logs:
         prev_status = log.status
         log.status = 'failed'
         log.error_msg = 'Reset to failed before FTP scan (all unfinished logs cleared for re-processing)'
         print(f"[ftp_fetch] Reset unfinished log: {log.filename} (id={log.id}, osat_id={log.osat_id}, prev_status={prev_status})")
-    if unfinished:
+    if reset_logs:
         try:
             db.commit()
         except Exception as commit_ex:
@@ -1407,7 +1549,8 @@ def _do_download_with_ftp(ftp, osat_id: int, remote_path: str, admin_user_id: in
         db.close()
 
 
-def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int):
+def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int,
+                 socket_timeout: int = 300):
     """
     [Download Stage] Run in a separate thread with its own DB session:
     1. Mark log status as 'downing'
@@ -1415,6 +1558,8 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
     3. Extract if it's an archive, classify files to EXTRACTED_DIR or DEL_DIR
     4. Clean up downloaded archive immediately
     5. Set FtpUploadLog status to 'processing' (maps to frontend Processing badge)
+
+    socket_timeout: per-socket inactivity timeout passed to _make_ftp.
     """
     from app.models.ftp_upload_log import FtpUploadLog
     from app.models.osat_config import OsatConfig
@@ -1560,6 +1705,7 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
             file_size = 0
             max_attempts = 4
             backoff_schedule = (10, 20, 40)
+            effective_timeout = socket_timeout
             for attempt in range(1, max_attempts + 1):
                 ftp = None
                 try:
@@ -1568,11 +1714,26 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                     with _osat_in_progress_lock:
                         _osat_in_progress[osat_id] = time.time()
 
-                    ftp = _make_ftp(fresh_osat)
+                    ftp = _make_ftp(fresh_osat, socket_timeout=socket_timeout)
                     ftp.sendcmd('TYPE I')
                     file_size = ftp.size(remote_path) or 0
                     if file_size > 50 * 1024 * 1024 * 1024:
                         raise Exception(f"Remote file size {file_size} exceeds 50GB limit, download aborted")
+
+                    effective_timeout = _effective_download_timeout(socket_timeout, file_size)
+                    try:
+                        ftp.timeout = effective_timeout
+                    except Exception:
+                        pass
+
+                    # Reuse an existing partial file from a previous transient failure (FTP REST resume)
+                    resume_offset = os.path.getsize(local_file) if os.path.exists(local_file) else 0
+                    if resume_offset > file_size:
+                        try:
+                            os.remove(local_file)
+                        except Exception:
+                            pass
+                        resume_offset = 0
 
                     last_hb_time = [time.time()]
                     def write_chunk(chunk):
@@ -1587,26 +1748,66 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                             except Exception:
                                 pass
 
-                    with open(local_file, 'wb') as f:
-                        ftp.retrbinary(f'RETR {remote_path}', write_chunk)
+                    attempt_started = time.time()
+                    if resume_offset:
+                        print(
+                            f"[ftp_dl] Resuming download for {filename} (OSAT id={osat_id}, "
+                            f"attempt {attempt}/{max_attempts}): offset={resume_offset}/{file_size}, "
+                            f"timeout={effective_timeout}s"
+                        )
+                        try:
+                            with open(local_file, 'ab') as f:
+                                ftp.retrbinary(f'RETR {remote_path}', write_chunk, rest=resume_offset)
+                        except (ftplib.error_perm, ftplib.error_reply) as rest_err:
+                            print(
+                                f"[ftp_dl] FTP server rejected REST resume for {filename} "
+                                f"(OSAT id={osat_id}): {rest_err}; restarting from byte 0"
+                            )
+                            try:
+                                os.remove(local_file)
+                            except Exception:
+                                pass
+                            resume_offset = 0
+                            with open(local_file, 'wb') as f:
+                                ftp.retrbinary(f'RETR {remote_path}', write_chunk)
+                    else:
+                        print(
+                            f"[ftp_dl] Download attempt {attempt}/{max_attempts} for {filename} "
+                            f"(OSAT id={osat_id}, size={file_size}, timeout={effective_timeout}s)"
+                        )
+                        with open(local_file, 'wb') as f:
+                            ftp.retrbinary(f'RETR {remote_path}', write_chunk)
+
+                    downloaded_size = os.path.getsize(local_file) if os.path.exists(local_file) else 0
+                    if file_size and downloaded_size != file_size:
+                        raise IOError(
+                            f"Incomplete download for {filename}: got {downloaded_size} of {file_size} bytes"
+                        )
+                    elapsed = max(time.time() - attempt_started, 0.001)
+                    print(
+                        f"[ftp_dl] Download completed for {filename} (OSAT id={osat_id}): "
+                        f"{downloaded_size} bytes in {elapsed:.1f}s "
+                        f"({downloaded_size / 1048576 / elapsed:.2f} MB/s)"
+                    )
                     break
                 except Exception as dl_err:
-                    if os.path.exists(local_file):
-                        try:
-                            os.remove(local_file)
-                        except Exception:
-                            pass
                     if _is_transient_ftp_error(dl_err) and attempt < max_attempts:
                         cooldown_sec = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
                         _trigger_osat_cooldown(osat_id, cooldown_sec)
                         with _osat_in_progress_lock:
                             _osat_in_progress[osat_id] = time.time()
+                        partial_bytes = os.path.getsize(local_file) if os.path.exists(local_file) else 0
                         print(
                             f"[ftp_dl] Transient FTP error for {filename} "
                             f"(OSAT id={osat_id}, attempt {attempt}/{max_attempts}): {dl_err}. "
-                            f"Applying {cooldown_sec}s cooldown before retry."
+                            f"Partial bytes kept: {partial_bytes}. Applying {cooldown_sec}s cooldown before retry."
                         )
                         continue
+                    if os.path.exists(local_file):
+                        try:
+                            os.remove(local_file)
+                        except Exception:
+                            pass
                     raise
                 finally:
                     if ftp is not None:
@@ -1842,6 +2043,10 @@ def _do_download(log_id: int, osat_id: int, remote_path: str, admin_user_id: int
                     elif "0 bytes" in err_msg or "empty" in err_msg.lower():
                         log_rec.status = 'skipped'
                         log_rec.error_msg = 'Remote file is empty (0 bytes)'
+                    elif _is_permanent_source_error(e):
+                        # The downloaded source archive/file itself is corrupted; retrying cannot help.
+                        log_rec.status = 'failed'
+                        log_rec.error_msg = f"[Source Corrupted] {err_msg}"
                     else:
                         log_rec.status = 'failed'
                         log_rec.error_msg = err_msg
@@ -1868,6 +2073,8 @@ def _do_parse(log_id: int, osat_id: int, remote_path: str,
     from app.models.ftp_upload_log import FtpUploadLog
     if not concurrency_controller.acquire(timeout=300):
         raise Exception("Concurrency controller acquire timeout (300s), skipping parse to avoid blocking other OSATs")
+    with _file_in_progress_lock:
+        _parse_in_progress.add(log_id)
     try:
         import multiprocessing
         p = multiprocessing.Process(
@@ -1875,10 +2082,15 @@ def _do_parse(log_id: int, osat_id: int, remote_path: str,
             args=(log_id, osat_id, remote_path, tmp_dir, csv_files_to_process, admin_user_id)
         )
         p.start()
-        
-        # Wait for at most 30 minutes (1800 seconds)
-        p.join(timeout=1800)
-        
+
+        # Wait for at most 30 minutes (1800 seconds), refreshing the OSAT heartbeat while waiting
+        # so the per-OSAT lock is not considered stale during long parsing.
+        deadline = time.time() + 1800
+        while p.is_alive() and time.time() < deadline:
+            with _osat_in_progress_lock:
+                _osat_in_progress[osat_id] = time.time()
+            p.join(timeout=15)
+
         if p.is_alive():
             print(f"[ftp_fetch] Timeout reached: killing parsing process for log_id={log_id}")
             p.terminate()
@@ -1905,6 +2117,8 @@ def _do_parse(log_id: int, osat_id: int, remote_path: str,
             
         return {"status": "completed"}
     finally:
+        with _file_in_progress_lock:
+            _parse_in_progress.discard(log_id)
         concurrency_controller.release()
 
 def _do_parse_internal(log_id: int, osat_id: int, remote_path: str,
@@ -1970,6 +2184,9 @@ def _do_parse_internal(log_id: int, osat_id: int, remote_path: str,
             if name_lower.endswith(('.xls', '.xlsx')):
                 return True
             if name_lower.endswith('.txt') and ('ets' in name_lower or 'summary' in name_lower):
+                return True
+            # OKINS FTP Summary CSVs (per-wafer *_Summary.csv) are Summary files
+            if name_lower.endswith('_summary.csv') and effective_osat_name.lower() == 'okins':
                 return True
             return False
 
@@ -2111,6 +2328,76 @@ def _do_parse_internal(log_id: int, osat_id: int, remote_path: str,
                         raise ex
                     else:
                         print(f"[ftp_parse] Warning: XLS file '{save_name}' failed to parse, continuing with remaining files: {ex}")
+                db.close()
+                continue
+
+            # OKINS per-wafer Summary CSV (FTP only): route to the dedicated parser
+            if effective_osat_name.lower() == 'okins' and save_name.lower().endswith('_summary.csv'):
+                try:
+                    from app.services.parsers.okins_summary_parser import (
+                        parse_and_save_okins_summary, is_okins_summary
+                    )
+                    if not is_okins_summary(save_path):
+                        raise ValueError(f"File '{save_name}' does not match the OKINS summary CSV format")
+                    created_lots = parse_and_save_okins_summary(
+                        save_path, db, None,
+                        osat_name=effective_osat_name,
+                        from_ftp=True,
+                        remote_path=remote_path,
+                    )
+                    last_lot_id = created_lots[-1].id if created_lots else None
+                    created_lot_count += 1
+                    parsed_successfully.append(csv_filepath)
+
+                    # Compress the CSV Summary (same policy as XLS summaries)
+                    zip_path = save_path + ".zip"
+                    import zipfile
+                    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+                        zf.write(save_path, save_name)
+                    compressed_ok = os.path.exists(zip_path) and os.path.getsize(zip_path) > 0
+                    if compressed_ok and os.path.exists(save_path):
+                        os.remove(save_path)
+                    if compressed_ok:
+                        for _ok_lot in created_lots:
+                            _ok_lot.storage_path = zip_path
+                            db.add(_ok_lot)
+                        db.commit()
+
+                    # Log OKINS summary success
+                    try:
+                        from app.models.ftp_extracted_file import FtpExtractedFile
+                        db_ext = SessionLocal()
+                        ext_file = FtpExtractedFile(
+                            ftp_log_id=log_id,
+                            filename=save_name,
+                            status='success'
+                        )
+                        db_ext.add(ext_file)
+                        db_ext.commit()
+                        db_ext.close()
+                    except Exception as db_ex:
+                        print(f"[ftp_parse] Failed to write OKINS summary success log: {db_ex}")
+                except Exception as ex:
+                    # Log OKINS summary failure
+                    try:
+                        from app.models.ftp_extracted_file import FtpExtractedFile
+                        db_ext = SessionLocal()
+                        ext_file = FtpExtractedFile(
+                            ftp_log_id=log_id,
+                            filename=save_name,
+                            status='failed',
+                            error_msg=str(ex)[:500]
+                        )
+                        db_ext.add(ext_file)
+                        db_ext.commit()
+                        db_ext.close()
+                    except Exception as db_ex:
+                        print(f"[ftp_parse] Failed to write OKINS summary failure log: {db_ex}")
+                    traceback.print_exc()
+                    if len(csv_files_to_process) == 1:
+                        raise ex
+                    else:
+                        print(f"[ftp_parse] Warning: OKINS summary '{save_name}' failed to parse, continuing with remaining files: {ex}")
                 db.close()
                 continue
 
@@ -2722,7 +3009,15 @@ def _save_scan_snapshot(db, osat_id: int, all_paths: list):
     from app.models.ftp_upload_log import FtpUploadLog
     from datetime import datetime, timezone, timedelta
     import os
-    
+
+    # Resolve the OSAT name once (needed to classify OKINS CSV summaries)
+    try:
+        from app.models.osat_config import OsatConfig
+        _osat_name_row = db.query(OsatConfig.name).filter(OsatConfig.id == osat_id).first()
+        _osat_name = (_osat_name_row[0] if _osat_name_row else '') or ''
+    except Exception:
+        _osat_name = ''
+
     try:
         # Helper to classify Summary paths inside snapshot
         def is_summary_file_path(path: str) -> bool:
@@ -2730,6 +3025,9 @@ def _save_scan_snapshot(db, osat_id: int, all_paths: list):
             if fname.endswith(('.xls', '.xlsx')):
                 return True
             if fname.endswith('.txt') and ('ets' in fname or 'summary' in fname):
+                return True
+            # OKINS FTP Summary CSVs (per-wafer *_Summary.csv) are Summary files
+            if fname.endswith('_summary.csv') and _osat_name.strip().lower().startswith('okins'):
                 return True
             return False
         # Get UTC_time 24 hours ago
@@ -2850,7 +3148,7 @@ def has_giant_file_in_tmp() -> bool:
 # ──────────────────────────────────────────
 
 
-def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
+def run_osat_fetch(osat_id: int, save_snapshot: bool = False, long_transfer: bool = False):
     """
     Execute the FTP fetch task for a single OSAT (concurrent pipeline version):
     1. Lock the OSAT to prevent concurrent runs.
@@ -2859,7 +3157,13 @@ def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
        bulk insert newly found files to ftp_upload_logs as pending, and save/update the daily snapshot.
     4. Fetch the next batch of pending and retryable failed files from DB.
     5. Download up to max_batch_size files concurrently using _DOWNLOAD_WORKERS and parse them.
+
+    long_transfer: when True (retry-all-failed large-file mode), the per-file FTP
+    socket timeout is extended to _LONG_TRANSFER_SOCKET_TIMEOUT seconds for this
+    run only; scheduled/regular runs keep the default timeout.
     """
+    # Per-file FTP socket timeout for this run (default 300s; 2h for long-transfer mode)
+    _dl_socket_timeout = _LONG_TRANSFER_SOCKET_TIMEOUT if long_transfer else 300
     # Prevent concurrent runs of the same OSAT, with automatic stale lock expiration (30 min)
     import time
     now_ts = time.time()
@@ -2918,6 +3222,9 @@ def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
             if fname.endswith(('.xls', '.xlsx')):
                 return True
             if fname.endswith('.txt') and ('ets' in fname or 'summary' in fname):
+                return True
+            # OKINS FTP Summary CSVs (per-wafer *_Summary.csv) are Summary files
+            if fname.endswith('_summary.csv') and osat and str(osat.name).strip().lower().startswith('okins'):
                 return True
             return False
 
@@ -3005,7 +3312,8 @@ def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
                     db.refresh(log)
                     log_id = log.id
 
-                df = download_pool.submit(_do_download, log_id, osat_id, path, admin_user_id)
+                df = download_pool.submit(_do_download, log_id, osat_id, path, admin_user_id,
+                                           socket_timeout=_dl_socket_timeout)
                 dl_futures[df] = (path, fname, log_id)
 
             parse_futures = {}
@@ -3033,15 +3341,20 @@ def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
                         db_err = SessionLocal()
                         log_rec = db_err.query(FtpUploadLog).filter(FtpUploadLog.id == log_id).first()
                         if log_rec and log_rec.status != 'success':
-                            if "0 bytes" in str(e) or "empty" in str(e).lower():
+                            err_text = str(e)
+                            if "0 bytes" in err_text or "empty" in err_text.lower():
                                 log_rec.status = 'skipped'
                                 log_rec.error_msg = 'Remote file is empty (0 bytes)'
-                            elif "slot busy" in str(e).lower() or "connection slot" in str(e).lower():
+                            elif "slot busy" in err_text.lower() or "connection slot" in err_text.lower():
                                 log_rec.status = 'pending'
                                 log_rec.error_msg = None
+                            elif _is_permanent_source_error(e):
+                                # The downloaded source archive/file itself is corrupted; retrying cannot help.
+                                log_rec.status = 'failed'
+                                log_rec.error_msg = f"[Source Corrupted] {err_text[:250]}"
                             else:
                                 log_rec.status = 'failed'
-                                log_rec.error_msg = f"[Download Failed] {str(e)[:250]}"
+                                log_rec.error_msg = f"[Download Failed] {err_text[:250]}"
                             db_err.commit()
                         db_err.close()
                     except Exception:
@@ -3067,19 +3380,13 @@ def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
 
         # Helper to query retryable failed logs
         def get_retryable_failed_paths():
-            from sqlalchemy import func
-            failed_stats_db = db.query(
-                FtpUploadLog.remote_path,
-                func.count(FtpUploadLog.id).label('fail_count'),
-                func.max(FtpUploadLog.uploaded_at).label('last_fail_time')
-            ).filter(
-                FtpUploadLog.osat_id == osat_id,
-                FtpUploadLog.status == 'failed'
-            ).group_by(FtpUploadLog.remote_path).all()
+            _paths, failure_counts, last_counting_fail, last_any_fail, permanent_failed = _get_failed_path_stats(db, osat_id)
 
             now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
             retryable = []
-            for path, fail_count, last_fail_time in failed_stats_db:
+            for path in _paths:
+                if path in permanent_failed:
+                    continue
                 has_success = db.query(FtpUploadLog).filter(
                     FtpUploadLog.osat_id == osat_id,
                     FtpUploadLog.remote_path == path,
@@ -3087,6 +3394,7 @@ def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
                 ).first() is not None
                 if has_success:
                     continue
+                fail_count = failure_counts.get(path, 0)
                 if fail_count >= _MAX_FAIL_RETRIES:
                     continue
                 has_parse_failed = db.query(FtpUploadLog).filter(
@@ -3098,13 +3406,18 @@ def run_osat_fetch(osat_id: int, save_snapshot: bool = False):
                 if has_parse_failed:
                     continue
 
-                if fail_count == 1:
+                # Paths whose failures were all system-side (restart/snapshot/watchdog resets)
+                # are retried immediately because the source file was never proven bad.
+                if fail_count == 0:
+                    backoff_minutes = 0
+                elif fail_count == 1:
                     backoff_minutes = 10
                 elif fail_count == 2:
                     backoff_minutes = 30
                 else:
                     backoff_minutes = 60
 
+                last_fail_time = last_counting_fail.get(path) or last_any_fail.get(path)
                 last_fail_time_naive = last_fail_time.replace(tzinfo=None) if last_fail_time else now_utc
                 if (now_utc - last_fail_time_naive).total_seconds() >= backoff_minutes * 60:
                     retryable.append(path)

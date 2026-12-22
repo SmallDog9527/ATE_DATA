@@ -1,0 +1,157 @@
+[
+  {
+    "item_name": "OS_SHORT",
+    "ll_new": -0.0981,
+    "ul_new": 0.1019
+  },
+  {
+    "item_name": "OS_VIN_3V3",
+    "ll_new": -0.7211,
+    "ul_new": -0.5211
+  },
+  {
+    "item_name": "OS_SBU_OVP",
+    "ll_new": -0.7226,
+    "ul_new": -0.5226
+  },
+  {
+    "item_name": "OS_VBUS",
+    "ll_new": -0.671,
+    "ul_new": -0.471
+  },
+  {
+    "item_name": "OS_CC1_SYS",
+    "ll_new": -0.7118,
+    "ul_new": -0.5118
+  },
+  {
+    "item_name": "OS_V5V",
+    "ll_new": -0.6356,
+    "ul_new": -0.4356
+  },
+  {
+    "item_name": "OS_VBUS_OUT",
+    "ll_new": -0.74,
+    "ul_new": -0.54
+  },
+  {
+    "item_name": "OS_INTB",
+    "ll_new": -0.8016,
+    "ul_new": -0.6016
+  },
+  {
+    "item_name": "OS_SNK_CTL",
+    "ll_new": -0.7398,
+    "ul_new": -0.5398
+  },
+  {
+    "item_name": "OS_CC1",
+    "ll_new": -0.7197,
+    "ul_new": -0.5197
+  },
+  {
+    "item_name": "OS_SRC_CUR",
+    "ll_new": -0.7469,
+    "ul_new": -0.5469
+  },
+  {
+    "item_name": "OS_CC2",
+    "ll_new": -0.7198,
+    "ul_new": -0.5198
+  },
+  {
+    "item_name": "OS_VDDIO",
+    "ll_new": -0.7219,
+    "ul_new": -0.5219
+  },
+  {
+    "item_name": "OS_CESD",
+    "ll_new": -0.5421,
+    "ul_new": -0.3421
+  },
+  {
+    "item_name": "OS_CC2_SYS",
+    "ll_new": -0.7166,
+    "ul_new": -0.5166
+  },
+  {
+    "item_name": "OS_SBU1",
+    "ll_new": -0.7205,
+    "ul_new": -0.5205
+  },
+  {
+    "item_name": "OS_LDO3V3",
+    "ll_new": -0.636,
+    "ul_new": -0.436
+  },
+  {
+    "item_name": "OS_SBU2",
+    "ll_new": -0.7204,
+    "ul_new": -0.5204
+  },
+  {
+    "item_name": "OS_FRS_EN",
+    "ll_new": -0.7478,
+    "ul_new": -0.5478
+  },
+  {
+    "item_name": "OS_SBU1_OUT",
+    "ll_new": -0.7183,
+    "ul_new": -0.5183
+  },
+  {
+    "item_name": "OS_RPD1",
+    "ll_new": -0.7398,
+    "ul_new": -0.5398
+  },
+  {
+    "item_name": "OS_SBU2_OUT",
+    "ll_new": -0.7184,
+    "ul_new": -0.5184
+  },
+  {
+    "item_name": "OS_RPD2",
+    "ll_new": -0.7399,
+    "ul_new": -0.5399
+  },
+  {
+    "item_name": "OS_GATE_HV",
+    "ll_new": -0.8665,
+    "ul_new": -0.6665
+  },
+  {
+    "item_name": "OS_SNK_OFF",
+    "ll_new": -0.748,
+    "ul_new": -0.548
+  },
+  {
+    "item_name": "OS_SCL",
+    "ll_new": -0.7409,
+    "ul_new": -0.5409
+  },
+  {
+    "item_name": "OS_SDA",
+    "ll_new": -0.7851,
+    "ul_new": -0.5851
+  },
+  {
+    "item_name": "OS_V5V_DIV",
+    "ll_new": -0.7476,
+    "ul_new": -0.5476
+  },
+  {
+    "item_name": "OS_VBUS_DIV",
+    "ll_new": -0.7474,
+    "ul_new": -0.5474
+  },
+  {
+    "item_name": "OS_GPIO17",
+    "ll_new": -0.7368,
+    "ul_new": -0.5368
+  },
+  {
+    "item_name": "OS_GPIO19",
+    "ll_new": -0.7362,
+    "ul_new": -0.5362
+  }
+]

@@ -64,8 +64,9 @@ def on_startup():
             conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS receive_alerts BOOLEAN DEFAULT FALSE"))
             conn.execute(text("ALTER TABLE ftp_scan_snapshots ADD COLUMN IF NOT EXISTS data_success_count INTEGER DEFAULT 0"))
             conn.execute(text("ALTER TABLE ftp_scan_snapshots ADD COLUMN IF NOT EXISTS summary_success_count INTEGER DEFAULT 0"))
-            # Force mark any stuck processing logs as failed on service startup
-            conn.execute(text("UPDATE ftp_upload_logs SET status = 'failed', error_msg = 'Service restarted unexpectedly, marked as failed' WHERE status IN ('processing', 'downing')"))
+            # Requeue unfinished FTP logs on startup so a service restart does not permanently burn
+            # a file's retry quota. The interruption is system-caused, not a source failure.
+            conn.execute(text("UPDATE ftp_upload_logs SET status = 'pending', error_msg = NULL, uploaded_at = now() WHERE status IN ('processing', 'downing', 'pending')"))
             conn.execute(text("UPDATE lots SET status = 'failed' WHERE status IN ('processing', 'pending')"))
             # Auto-convert existing failed 0-byte logs to skipped
             conn.execute(text("UPDATE ftp_upload_logs SET status = 'skipped', error_msg = 'Remote file is empty (0 bytes)' WHERE status = 'failed' AND (error_msg ILIKE '%0 bytes%' OR error_msg ILIKE '%Remote file is empty%')"))

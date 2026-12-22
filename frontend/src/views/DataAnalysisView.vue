@@ -523,6 +523,28 @@ const WafersDataRenderer = (p: any) => {
   `;
 }
 
+// WAFER ID 列渲染：点击新标签页打开该片 Wafer 测试数据的 Bin 分析界面
+const WaferIdRenderer = (p: any) => {
+  const val = p.value;
+  if (val === undefined || val === null || val === '') return '';
+  const targetId = p.data ? p.data.bin_target_id : null;
+  if (targetId) {
+    return `<a href="/lot/${targetId}/bin" target="_blank" rel="noopener" title="点击打开该片Wafer的Bin分析" style="color: #1890ff; cursor: pointer; text-decoration: underline; font-weight: 600;">${val}</a>`;
+  }
+  return `<span title="未找到对应CP测试数据">${val}</span>`;
+}
+
+// LOT ID 列渲染：点击新标签页打开明细视图，并仅显示该LOT的数据
+const LotIdRenderer = (p: any) => {
+  const val = p.value;
+  if (val === undefined || val === null || val === '') return '';
+  const product = deviceViewDevice.value || '';
+  const href = '/analysis?view=detail'
+    + (product ? '&product_name=' + encodeURIComponent(product) : '')
+    + '&lot_id=' + encodeURIComponent(String(val));
+  return `<a href="${href}" target="_blank" rel="noopener" title="点击打开明细页面（仅显示本LOT）" style="color: #1890ff; cursor: pointer; text-decoration: underline; font-weight: 600;">${val}</a>`;
+}
+
 const SingleBinRenderer = (p: any) => {
   const bin = p.value;
   if (!bin) return '';
@@ -937,7 +959,7 @@ const detailColDefs = computed<any[]>(() => {
     { field: 'osat_name', headerName: 'OSAT', width: 90, filter: 'agTextColumnFilter', floatingFilter: true, filterParams: { filterOptions: ['contains'], maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true, pinned: 'left' },
     { field: 'product_name', headerName: 'Device', width: 140, filter: 'agTextColumnFilter', floatingFilter: true, filterParams: { filterOptions: ['contains'], maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true, pinned: 'left', cellClass: 'selectable-cell' },
     { field: 'lot_id', headerName: 'LOT ID', width: 140, filter: 'agTextColumnFilter', floatingFilter: true, filterParams: { filterOptions: ['contains'], maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true, pinned: 'left', cellClass: 'selectable-cell' },
-    { field: 'wafer_id', headerName: 'WAFER ID', width: 105, filter: 'agTextColumnFilter', floatingFilter: true, filterParams: { filterOptions: ['contains'], maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true, pinned: 'left' },
+    { field: 'wafer_id', headerName: 'WAFER ID', width: 105, filter: 'agTextColumnFilter', floatingFilter: true, filterParams: { filterOptions: ['contains'], maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true, pinned: 'left', cellRenderer: WaferIdRenderer },
     { field: 'total', headerName: 'TOTAL', width: 90, filter: 'agNumberColumnFilter', floatingFilter: true, filterParams: { defaultOption: 'greaterThan', maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true },
     { field: 'pass', headerName: 'PASS', width: 90, filter: 'agNumberColumnFilter', floatingFilter: true, filterParams: { defaultOption: 'greaterThan', maxNumConditions: 1, suppressAndOrCondition: true }, suppressMenu: true },
     {
@@ -1164,6 +1186,8 @@ const entryQ = route.query
 const selectedSylSessionId = ref<number | null>(null)
 if (entryQ && entryQ.view === 'detail') {
   if (typeof entryQ.product_name === 'string' && entryQ.product_name) filters.product_name = entryQ.product_name
+  // 设备分析 LOT 表格点击 LOT ID 进入：仅显示该 LOT 的明细
+  if (typeof entryQ.lot_id === 'string' && entryQ.lot_id) filters.lot_id = entryQ.lot_id
   if (typeof entryQ.test_date_from === 'string' && entryQ.test_date_from) filters.test_date_from = entryQ.test_date_from
   if (typeof entryQ.test_date_to === 'string' && entryQ.test_date_to) filters.test_date_to = entryQ.test_date_to
   if (entryQ.syl_session_id) selectedSylSessionId.value = Number(entryQ.syl_session_id)
@@ -1265,12 +1289,14 @@ const deviceColDefs = computed(() => {
   const isPgmMode = deviceGroupMode.value === 'PGM'
   return [
     { headerName: '#', valueGetter: 'node.rowIndex + 1', width: 60, pinned: 'left' , suppressMenu: false },
-    { 
-      field: isPgmMode ? 'program' : 'lot_id', 
-      headerName: isPgmMode ? 'PGM' : 'LOT ID', 
-      width: isPgmMode ? 280 : 180, 
+    {
+      field: isPgmMode ? 'program' : 'lot_id',
+      headerName: isPgmMode ? 'PGM' : 'LOT ID',
+      width: isPgmMode ? 280 : 180,
       pinned: 'left',
-      cellClass: 'selectable-cell'
+      cellClass: 'selectable-cell',
+      // LOT 模式：LOT ID 可点击跳转该LOT明细页面；PGM 模式为聚合列不跳转
+      cellRenderer: isPgmMode ? undefined : LotIdRenderer
     },
     ...(isPgmMode ? [] : [
       {

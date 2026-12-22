@@ -544,7 +544,7 @@ def retry_all_failed_ftp_logs(
     Reset all failed FTP upload logs to 'scanned' status and trigger re-download and re-parsing.
     """
     from app.models.ftp_upload_log import FtpUploadLog
-    from app.services.ftp_service import run_osat_fetch
+    from app.services.ftp_service import run_osat_fetch, _is_permanent_failure_message
     from app.tasks.ftp_scheduler import _executor
 
     enabled_osat_ids = {
@@ -556,22 +556,46 @@ def retry_all_failed_ftp_logs(
     failed_logs = db.query(FtpUploadLog).filter(
         FtpUploadLog.status == 'failed',
         FtpUploadLog.osat_id.in_(enabled_osat_ids)
-    ).all()
+    ).order_by(FtpUploadLog.id).all()
     if not failed_logs:
         return {"message": "No failed logs found to retry", "count": 0}
 
-    affected_osat_ids = set()
+    # Never mass-retry permanent source-data failures (e.g. corrupted zip on the FTP server).
+    # Keep only the latest failed row per remote path so one path never produces duplicate
+    # scanned rows when the retry run starts.
+    latest_failed_by_path = {}
+    skipped_permanent = 0
     for log in failed_logs:
+        if _is_permanent_failure_message(log.error_msg):
+            skipped_permanent += 1
+            continue
+        path_key = (log.osat_id, log.remote_path)
+        current = latest_failed_by_path.get(path_key)
+        if current is None or log.id > current.id:
+            latest_failed_by_path[path_key] = log
+
+    retry_logs = list(latest_failed_by_path.values())
+    affected_osat_ids = set()
+    for log in retry_logs:
         log.status = 'scanned'
         log.error_msg = None
+        log.uploaded_at = datetime.now(timezone.utc).replace(tzinfo=None)
         affected_osat_ids.add(log.osat_id)
 
-    db.commit()
+    if retry_logs:
+        db.commit()
 
     for osat_id in affected_osat_ids:
-        _executor.submit(run_osat_fetch, osat_id, False)
+        # long_transfer=True: extend per-file FTP socket timeout to 2 hours for this
+        # retry run only (large files ~500MB+ that hit the default 300s timeout).
+        # Scheduled/regular fetch runs keep the default timeout.
+        _executor.submit(run_osat_fetch, osat_id, False, True)
 
-    return {"message": f"Successfully reset {len(failed_logs)} failed logs to scanned and triggered re-download", "count": len(failed_logs)}
+    return {
+        "message": f"Successfully reset {len(retry_logs)} failed logs to scanned and triggered re-download",
+        "count": len(retry_logs),
+        "skipped_permanent": skipped_permanent,
+    }
 
 
 

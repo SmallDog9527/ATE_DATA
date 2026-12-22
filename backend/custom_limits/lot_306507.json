@@ -1,0 +1,122 @@
+[
+  {
+    "item_name": "Vdm_CFL_neg0p5V",
+    "ll_new": 3.6149,
+    "ul_new": 4.3824
+  },
+  {
+    "item_name": "Rin_BATPN",
+    "ll_new": 2.0042,
+    "ul_new": 2.7331
+  },
+  {
+    "item_name": "IQ_VBUS",
+    "ll_new": 77.1769,
+    "ul_new": 99.998
+  },
+  {
+    "item_name": "IQ_VBAT_I2CL",
+    "ll_new": 1.9502,
+    "ul_new": 2.776
+  },
+  {
+    "item_name": "IQ_VBAT_I2CH",
+    "ll_new": 1.8649,
+    "ul_new": 2.6854
+  },
+  {
+    "item_name": "IQ_Vin_CPM_PMID_3P5",
+    "ll_new": 6.5046,
+    "ul_new": 7.8942
+  },
+  {
+    "item_name": "IQ_Vin_CPM_3P5",
+    "ll_new": 6.8645,
+    "ul_new": 9.8083
+  },
+  {
+    "item_name": "IQ_Vin_CPM_PMID_4P4",
+    "ll_new": 7.6407,
+    "ul_new": 9.9546
+  },
+  {
+    "item_name": "IQ_Vin_CPM_4P4",
+    "ll_new": 7.1904,
+    "ul_new": 11.0044
+  },
+  {
+    "item_name": "IQ_Vin_TSD",
+    "ll_new": -128.4682,
+    "ul_new": 163.1284
+  },
+  {
+    "item_name": "IQ_Vin_CPM_stby",
+    "ll_new": -128.3856,
+    "ul_new": 162.9655
+  },
+  {
+    "item_name": "IQ_Vin_BPM_PMID",
+    "ll_new": 3.6257,
+    "ul_new": 4.3723
+  },
+  {
+    "item_name": "IQ_Vin_BPM",
+    "ll_new": 1.9394,
+    "ul_new": 2.7558
+  },
+  {
+    "item_name": "IQ_VBAT_stby",
+    "ll_new": 894.58,
+    "ul_new": 980.5237
+  },
+  {
+    "item_name": "IQ_VBAT_stby_DS",
+    "ll_new": 5.268,
+    "ul_new": 11.4569
+  },
+  {
+    "item_name": "voutuv_high",
+    "ll_new": 2.3458,
+    "ul_new": 2.9251
+  },
+  {
+    "item_name": "voutuv_low",
+    "ll_new": 2.188,
+    "ul_new": 2.6576
+  },
+  {
+    "item_name": "voutuv_hys",
+    "ll_new": 0.1496,
+    "ul_new": 0.2757
+  },
+  {
+    "item_name": "VOUT_CPM",
+    "ll_new": 7.3487,
+    "ul_new": 10.242
+  },
+  {
+    "item_name": "VOUT_CPM_90mA",
+    "ll_new": 7.1886,
+    "ul_new": 10.4002
+  },
+  {
+    "item_name": "VOUT_BPM",
+    "ll_new": 3.97,
+    "ul_new": 4.0297
+  },
+  {
+    "item_name": "VCTRL_Vgs",
+    "ll_new": 15.0848,
+    "ul_new": 16.5516
+  },
+  {
+    "item_name": "VCTRL_Drop_8p8V",
+    "ll_new": 15.0852,
+    "ul_new": 16.5521
+  },
+  {
+    "item_name": "VCTRL_Drop_9p2V",
+    "ll_new": 15.2315,
+    "ul_new": 17.2043
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "item_name": "Rdson_CFH2_Voltage",
+    "ll_new": 6.5267,
+    "ul_new": 8.8226
+  },
+  {
+    "item_name": "Rdson_QRB",
+    "ll_new": 5.3645,
+    "ul_new": 5.9964
+  },
+  {
+    "item_name": "Rdson_QCH1",
+    "ll_new": 10.3914,
+    "ul_new": 14.396
+  },
+  {
+    "item_name": "Rdson_QCH2",
+    "ll_new": 11.8574,
+    "ul_new": 15.8378
+  },
+  {
+    "item_name": "isgn_cpm_iforce",
+    "ll_new": 1.7344,
+    "ul_new": 1.7374
+  },
+  {
+    "item_name": "isavt_cpm_trimcode",
+    "ll_new": 17,
+    "ul_new": 17
+  }
+]

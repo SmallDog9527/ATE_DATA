@@ -1,0 +1,4392 @@
+[
+  {
+    "item_name": "TEST_NUM",
+    "ll_new": -493.5584,
+    "ul_new": 3236.9061
+  },
+  {
+    "item_name": "SITE_CK",
+    "ll_new": 0.9,
+    "ul_new": 1.1
+  },
+  {
+    "item_name": "BD_CK",
+    "ll_new": 1,
+    "ul_new": 8
+  },
+  {
+    "item_name": "PARTNAME",
+    "ll_new": 5083,
+    "ul_new": 5083
+  },
+  {
+    "item_name": "DIE_VERSION",
+    "ll_new": 204,
+    "ul_new": 204
+  },
+  {
+    "item_name": "SCAN_LOAD",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "OS_SHORT",
+    "ll_new": -1,
+    "ul_new": 2
+  },
+  {
+    "item_name": "OS_SOME_OPEN",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "OS_ALL_OPEN",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "OS_VBUS_P0",
+    "ll_new": -0.5926,
+    "ul_new": -0.5679
+  },
+  {
+    "item_name": "OS_CC1_P0",
+    "ll_new": -0.6238,
+    "ul_new": -0.6215
+  },
+  {
+    "item_name": "OS_CC2_P0",
+    "ll_new": -0.6263,
+    "ul_new": -0.6189
+  },
+  {
+    "item_name": "OS_SBU1_P0",
+    "ll_new": -0.6242,
+    "ul_new": -0.6219
+  },
+  {
+    "item_name": "OS_SBU2_P0",
+    "ll_new": -0.6241,
+    "ul_new": -0.6219
+  },
+  {
+    "item_name": "OS_SBU_OVP_P0",
+    "ll_new": -0.6461,
+    "ul_new": -0.5979
+  },
+  {
+    "item_name": "OS_FRS_EN_P0",
+    "ll_new": -0.6701,
+    "ul_new": -0.6241
+  },
+  {
+    "item_name": "OS_SBU1_OUT_P0",
+    "ll_new": -0.6319,
+    "ul_new": -0.5932
+  },
+  {
+    "item_name": "OS_PA_20V5A_OFF",
+    "ll_new": -0.6699,
+    "ul_new": -0.6243
+  },
+  {
+    "item_name": "OS_VBUS_DIV_P0",
+    "ll_new": -0.6703,
+    "ul_new": -0.624
+  },
+  {
+    "item_name": "OS_CC1_SYS_P0",
+    "ll_new": -0.6316,
+    "ul_new": -0.593
+  },
+  {
+    "item_name": "OS_CC2_SYS_P0",
+    "ll_new": -0.6677,
+    "ul_new": -0.5632
+  },
+  {
+    "item_name": "OS_SRC_CUR_P0",
+    "ll_new": -0.6691,
+    "ul_new": -0.6233
+  },
+  {
+    "item_name": "OS_VDDIO",
+    "ll_new": -0.6456,
+    "ul_new": -0.5976
+  },
+  {
+    "item_name": "OS_V5V_DIV",
+    "ll_new": -0.6709,
+    "ul_new": -0.6247
+  },
+  {
+    "item_name": "OS_SNK_CTL_P0",
+    "ll_new": -0.6977,
+    "ul_new": -0.5009
+  },
+  {
+    "item_name": "OS_SBU2_OUT_P0",
+    "ll_new": -0.6739,
+    "ul_new": -0.5644
+  },
+  {
+    "item_name": "OS_VBUS_OUT_SENS_P0",
+    "ll_new": -0.6971,
+    "ul_new": -0.5075
+  },
+  {
+    "item_name": "OS_VBUS_P1",
+    "ll_new": -0.597,
+    "ul_new": -0.5501
+  },
+  {
+    "item_name": "OS_CC1_P1",
+    "ll_new": -0.6238,
+    "ul_new": -0.6215
+  },
+  {
+    "item_name": "OS_CC2_P1",
+    "ll_new": -0.6238,
+    "ul_new": -0.6215
+  },
+  {
+    "item_name": "OS_SBU1_P1",
+    "ll_new": -0.6242,
+    "ul_new": -0.622
+  },
+  {
+    "item_name": "OS_SBU2_P1",
+    "ll_new": -0.6241,
+    "ul_new": -0.6219
+  },
+  {
+    "item_name": "OS_SBU_OVP_P1",
+    "ll_new": -0.6461,
+    "ul_new": -0.5976
+  },
+  {
+    "item_name": "OS_FRS_EN_P1",
+    "ll_new": -0.6698,
+    "ul_new": -0.6243
+  },
+  {
+    "item_name": "OS_SBU1_OUT_P1",
+    "ll_new": -0.632,
+    "ul_new": -0.5928
+  },
+  {
+    "item_name": "OS_PB_20V5A_OFF",
+    "ll_new": -0.6698,
+    "ul_new": -0.6243
+  },
+  {
+    "item_name": "OS_VBUS_DIV_P1",
+    "ll_new": -0.6702,
+    "ul_new": -0.6239
+  },
+  {
+    "item_name": "OS_CC1_SYS_P1",
+    "ll_new": -0.6317,
+    "ul_new": -0.5926
+  },
+  {
+    "item_name": "OS_CC2_SYS_P1",
+    "ll_new": -0.6324,
+    "ul_new": -0.5929
+  },
+  {
+    "item_name": "OS_SRC_CUR_P1",
+    "ll_new": -0.6691,
+    "ul_new": -0.6233
+  },
+  {
+    "item_name": "OS_SNK_CTL_P1",
+    "ll_new": -0.695,
+    "ul_new": -0.5033
+  },
+  {
+    "item_name": "OS_SBU2_OUT_P1",
+    "ll_new": -0.6401,
+    "ul_new": -0.5961
+  },
+  {
+    "item_name": "OS_VBUS_OUT_SENS_P1",
+    "ll_new": -0.6951,
+    "ul_new": -0.509
+  },
+  {
+    "item_name": "OS_VIN_3V3",
+    "ll_new": -0.6443,
+    "ul_new": -0.5967
+  },
+  {
+    "item_name": "OS_CESD",
+    "ll_new": -0.593,
+    "ul_new": -0.319
+  },
+  {
+    "item_name": "OS_SDA",
+    "ll_new": -0.7039,
+    "ul_new": -0.6687
+  },
+  {
+    "item_name": "OS_SCL",
+    "ll_new": -0.6634,
+    "ul_new": -0.618
+  },
+  {
+    "item_name": "OS_INTB",
+    "ll_new": -0.7113,
+    "ul_new": -0.6542
+  },
+  {
+    "item_name": "OS_LDO3V3",
+    "ll_new": -0.6268,
+    "ul_new": -0.4552
+  },
+  {
+    "item_name": "OS_V5V",
+    "ll_new": -0.9946,
+    "ul_new": -0.0791
+  },
+  {
+    "item_name": "OS_RPD1_P0",
+    "ll_new": -0.6463,
+    "ul_new": -0.6328
+  },
+  {
+    "item_name": "OS_RPD2_P0",
+    "ll_new": -0.6465,
+    "ul_new": -0.6336
+  },
+  {
+    "item_name": "OS_RPD1_P1",
+    "ll_new": -0.6473,
+    "ul_new": -0.6357
+  },
+  {
+    "item_name": "OS_RPD2_P1",
+    "ll_new": -0.6581,
+    "ul_new": -0.6218
+  },
+  {
+    "item_name": "P2P_VBUS_P0",
+    "ll_new": 2.3261,
+    "ul_new": 2.6241
+  },
+  {
+    "item_name": "P2P_CC1_P0",
+    "ll_new": 0.2257,
+    "ul_new": 0.2929
+  },
+  {
+    "item_name": "P2P_CC2_P0",
+    "ll_new": 0.2264,
+    "ul_new": 0.2934
+  },
+  {
+    "item_name": "P2P_SBU1_P0",
+    "ll_new": 0.1161,
+    "ul_new": 0.1512
+  },
+  {
+    "item_name": "P2P_SBU2_P0",
+    "ll_new": 0.1164,
+    "ul_new": 0.1514
+  },
+  {
+    "item_name": "P2P_SBU_OVP_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_FRS_EN_P0",
+    "ll_new": 0.2296,
+    "ul_new": 0.3011
+  },
+  {
+    "item_name": "P2P_SBU1_OUT_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_PA_20V5A_OFF",
+    "ll_new": 0.2288,
+    "ul_new": 0.2998
+  },
+  {
+    "item_name": "P2P_VBUS_DIV_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC1_SYS_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC2_SYS_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SRC_CUR_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VDDIO",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_V5V_DIV",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SNK_CTL_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SBU2_OUT_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VBUS_OUT_SENS_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VBUS_P1",
+    "ll_new": 2.2786,
+    "ul_new": 2.5488
+  },
+  {
+    "item_name": "P2P_CC1_P1",
+    "ll_new": 0.2261,
+    "ul_new": 0.2927
+  },
+  {
+    "item_name": "P2P_CC2_P1",
+    "ll_new": 0.2265,
+    "ul_new": 0.2931
+  },
+  {
+    "item_name": "P2P_SBU1_P1",
+    "ll_new": 0.1163,
+    "ul_new": 0.1507
+  },
+  {
+    "item_name": "P2P_SBU2_P1",
+    "ll_new": 0.1166,
+    "ul_new": 0.1509
+  },
+  {
+    "item_name": "P2P_SBU_OVP_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_FRS_EN_P1",
+    "ll_new": 0.2305,
+    "ul_new": 0.3006
+  },
+  {
+    "item_name": "P2P_SBU1_OUT_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_PB_20V5A_OFF",
+    "ll_new": 0.2291,
+    "ul_new": 0.2986
+  },
+  {
+    "item_name": "P2P_VBUS_DIV_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC1_SYS_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC2_SYS_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SRC_CUR_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SNK_CTL_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SBU2_OUT_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VBUS_OUT_SENS_P1",
+    "ll_new": -1.1739,
+    "ul_new": 1.1827
+  },
+  {
+    "item_name": "P2P_VIN_3V3",
+    "ll_new": 0.1138,
+    "ul_new": 0.192
+  },
+  {
+    "item_name": "P2P_CESD",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SDA",
+    "ll_new": 0.2671,
+    "ul_new": 0.3743
+  },
+  {
+    "item_name": "P2P_SCL",
+    "ll_new": 0.4182,
+    "ul_new": 0.5439
+  },
+  {
+    "item_name": "P2P_INTB",
+    "ll_new": 0.2949,
+    "ul_new": 0.3791
+  },
+  {
+    "item_name": "P2P_LDO3V3",
+    "ll_new": 0.1238,
+    "ul_new": 0.2217
+  },
+  {
+    "item_name": "P2P_V5V",
+    "ll_new": -3.4973,
+    "ul_new": 3.7842
+  },
+  {
+    "item_name": "P2P_RPD1_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_RPD2_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_RPD1_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_RPD2_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_PRE_INIT_V5V",
+    "ll_new": -27.2643,
+    "ul_new": 31.2027
+  },
+  {
+    "item_name": "AMR_PRE_INIT_V5V2",
+    "ll_new": -27.2499,
+    "ul_new": 31.1926
+  },
+  {
+    "item_name": "AMR_PRE_INIT_V5V3",
+    "ll_new": -24.9132,
+    "ul_new": 28.7917
+  },
+  {
+    "item_name": "AMR_PRE_VBUS_P0",
+    "ll_new": -594.0872,
+    "ul_new": 1990.7174
+  },
+  {
+    "item_name": "AMR_PRE_VBUS_P1",
+    "ll_new": -461.733,
+    "ul_new": 1857.6076
+  },
+  {
+    "item_name": "AMR_PRE_SBU1_P0",
+    "ll_new": 2.0241,
+    "ul_new": 2.6779
+  },
+  {
+    "item_name": "AMR_PRE_SBU1_P1",
+    "ll_new": 2.036,
+    "ul_new": 2.6835
+  },
+  {
+    "item_name": "AMR_PRE_SBU2_P0",
+    "ll_new": 2.0209,
+    "ul_new": 2.6673
+  },
+  {
+    "item_name": "AMR_PRE_SBU2_P1",
+    "ll_new": 2.0431,
+    "ul_new": 2.6591
+  },
+  {
+    "item_name": "AMR_PRE_VBUS_OUT_SNS_P0",
+    "ll_new": 0.88,
+    "ul_new": 6.8431
+  },
+  {
+    "item_name": "AMR_PRE_VBUS_OUT_SNS_P1",
+    "ll_new": 2.7008,
+    "ul_new": 4.9681
+  },
+  {
+    "item_name": "AMR_PRE_CC1_P0",
+    "ll_new": 5.0434,
+    "ul_new": 6.6437
+  },
+  {
+    "item_name": "AMR_PRE_CC2_P0",
+    "ll_new": 1.017,
+    "ul_new": 10.6817
+  },
+  {
+    "item_name": "AMR_PRE_CC1_P1",
+    "ll_new": 5.0763,
+    "ul_new": 6.6192
+  },
+  {
+    "item_name": "AMR_PRE_CC2_P1",
+    "ll_new": 5.1102,
+    "ul_new": 6.58
+  },
+  {
+    "item_name": "AMR_PRE_CESD",
+    "ll_new": -0.3145,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_PRE_RPD1_P0",
+    "ll_new": 958.0538,
+    "ul_new": 1105.8152
+  },
+  {
+    "item_name": "AMR_PRE_RPD2_P0",
+    "ll_new": 958.1468,
+    "ul_new": 1104.6308
+  },
+  {
+    "item_name": "AMR_PRE_RPD1_P1",
+    "ll_new": 963.1783,
+    "ul_new": 1100.0996
+  },
+  {
+    "item_name": "AMR_PRE_RPD2_P1",
+    "ll_new": 962.5024,
+    "ul_new": 1100.297
+  },
+  {
+    "item_name": "AMR_VBUS_P0",
+    "ll_new": -437.4472,
+    "ul_new": 2579.3631
+  },
+  {
+    "item_name": "AMR_VBUS_P1",
+    "ll_new": -766.5205,
+    "ul_new": 2915.0117
+  },
+  {
+    "item_name": "AMR_VBUS_P0_34V",
+    "ll_new": -463.5066,
+    "ul_new": 2568.5865
+  },
+  {
+    "item_name": "AMR_VBUS_P0_34V2",
+    "ll_new": -463.8623,
+    "ul_new": 2558.504
+  },
+  {
+    "item_name": "AMR_VBUS_P1_34V",
+    "ll_new": -787.7191,
+    "ul_new": 2899.8228
+  },
+  {
+    "item_name": "AMR_VBUS_P1_34V2",
+    "ll_new": -794.8884,
+    "ul_new": 2895.9837
+  },
+  {
+    "item_name": "AMR_SBU1_P0",
+    "ll_new": 95.1699,
+    "ul_new": 244.5854
+  },
+  {
+    "item_name": "AMR_SBU1_P02",
+    "ll_new": 135.5558,
+    "ul_new": 177.8039
+  },
+  {
+    "item_name": "AMR_SBU1_P1",
+    "ll_new": 114.4666,
+    "ul_new": 225.6592
+  },
+  {
+    "item_name": "AMR_SBU1_P12",
+    "ll_new": 136.4694,
+    "ul_new": 178.0423
+  },
+  {
+    "item_name": "AMR_SBU2_P0",
+    "ll_new": 15.0785,
+    "ul_new": 19.8446
+  },
+  {
+    "item_name": "AMR_SBU2_P02",
+    "ll_new": 13.9725,
+    "ul_new": 18.4895
+  },
+  {
+    "item_name": "AMR_SBU2_P1",
+    "ll_new": 15.191,
+    "ul_new": 19.7911
+  },
+  {
+    "item_name": "AMR_SBU2_P12",
+    "ll_new": 14.1179,
+    "ul_new": 18.4463
+  },
+  {
+    "item_name": "AMR_VBUS_OUT_SNS_P0",
+    "ll_new": 1.5227,
+    "ul_new": 7.2753
+  },
+  {
+    "item_name": "AMR_VBUS_OUT_SNS_P02",
+    "ll_new": 1.3868,
+    "ul_new": 7.2085
+  },
+  {
+    "item_name": "AMR_VBUS_OUT_SNS_P1",
+    "ll_new": 2.8481,
+    "ul_new": 5.9464
+  },
+  {
+    "item_name": "AMR_VBUS_OUT_SNS_P12",
+    "ll_new": 2.6953,
+    "ul_new": 5.8916
+  },
+  {
+    "item_name": "AMR_CC1_P0",
+    "ll_new": 44.2252,
+    "ul_new": 64.4069
+  },
+  {
+    "item_name": "AMR_CC1_P02",
+    "ll_new": 42.1979,
+    "ul_new": 59.9424
+  },
+  {
+    "item_name": "AMR_CC2_P0",
+    "ll_new": 0.6097,
+    "ul_new": 108.2812
+  },
+  {
+    "item_name": "AMR_CC2_P02",
+    "ll_new": 0.2203,
+    "ul_new": 102.142
+  },
+  {
+    "item_name": "AMR_CC1_P1",
+    "ll_new": 33.3827,
+    "ul_new": 75.3967
+  },
+  {
+    "item_name": "AMR_CC1_P12",
+    "ll_new": 32.1061,
+    "ul_new": 70.2136
+  },
+  {
+    "item_name": "AMR_CC2_P1",
+    "ll_new": 47.5416,
+    "ul_new": 61.1111
+  },
+  {
+    "item_name": "AMR_CC2_P12",
+    "ll_new": 44.727,
+    "ul_new": 57.4652
+  },
+  {
+    "item_name": "AMR_CESD",
+    "ll_new": 51.0575,
+    "ul_new": 254.0075
+  },
+  {
+    "item_name": "AMR_CESD2",
+    "ll_new": 115.9681,
+    "ul_new": 153.3097
+  },
+  {
+    "item_name": "AMR_RPD1_P0",
+    "ll_new": 6956.1218,
+    "ul_new": 8013.3275
+  },
+  {
+    "item_name": "AMR_RPD2_P0",
+    "ll_new": 6958.9944,
+    "ul_new": 8006.7327
+  },
+  {
+    "item_name": "AMR_RPD1_P1",
+    "ll_new": 6993.6116,
+    "ul_new": 7973.167
+  },
+  {
+    "item_name": "AMR_RPD2_P1",
+    "ll_new": 6989.7065,
+    "ul_new": 7975.7418
+  },
+  {
+    "item_name": "AMR_PST_VBUS_P0",
+    "ll_new": -555.8116,
+    "ul_new": 1941.5767
+  },
+  {
+    "item_name": "AMR_PST_VBUS_P1",
+    "ll_new": -310.5253,
+    "ul_new": 1696.67
+  },
+  {
+    "item_name": "AMR_PST_SBU1_P0",
+    "ll_new": 2.0444,
+    "ul_new": 2.6847
+  },
+  {
+    "item_name": "AMR_PST_SBU1_P1",
+    "ll_new": 2.0505,
+    "ul_new": 2.6863
+  },
+  {
+    "item_name": "AMR_PST_SBU2_P0",
+    "ll_new": 2.0337,
+    "ul_new": 2.6743
+  },
+  {
+    "item_name": "AMR_PST_SBU2_P1",
+    "ll_new": 2.0502,
+    "ul_new": 2.6646
+  },
+  {
+    "item_name": "AMR_PST_VBUS_OUT_SNS_P0",
+    "ll_new": 0.9637,
+    "ul_new": 6.7469
+  },
+  {
+    "item_name": "AMR_PST_VBUS_OUT_SNS_P1",
+    "ll_new": 2.9682,
+    "ul_new": 4.6916
+  },
+  {
+    "item_name": "AMR_PST_CC1_P0",
+    "ll_new": 5.0651,
+    "ul_new": 6.641
+  },
+  {
+    "item_name": "AMR_PST_CC2_P0",
+    "ll_new": 1.031,
+    "ul_new": 10.6966
+  },
+  {
+    "item_name": "AMR_PST_CC1_P1",
+    "ll_new": 5.0937,
+    "ul_new": 6.6184
+  },
+  {
+    "item_name": "AMR_PST_CC2_P1",
+    "ll_new": 5.121,
+    "ul_new": 6.5881
+  },
+  {
+    "item_name": "AMR_PST_CESD",
+    "ll_new": -1.0238,
+    "ul_new": -0.1441
+  },
+  {
+    "item_name": "AMR_PST_RPD1_P0",
+    "ll_new": 958.2551,
+    "ul_new": 1106.0322
+  },
+  {
+    "item_name": "AMR_PST_RPD2_P0",
+    "ll_new": 958.3904,
+    "ul_new": 1104.8783
+  },
+  {
+    "item_name": "AMR_PST_RPD1_P1",
+    "ll_new": 963.5202,
+    "ul_new": 1100.4273
+  },
+  {
+    "item_name": "AMR_PST_RPD2_P1",
+    "ll_new": 962.7189,
+    "ul_new": 1100.5001
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_P0",
+    "ll_new": -167.4289,
+    "ul_new": 156.5637
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_P1",
+    "ll_new": -183.6989,
+    "ul_new": 173.969
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_P0_34V",
+    "ll_new": -4.2541,
+    "ul_new": 14.6923
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_P1_34V",
+    "ll_new": -1.4368,
+    "ul_new": 12.4453
+  },
+  {
+    "item_name": "AMR_DELTA_SBU1_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_SBU1_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_SBU2_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_SBU2_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_OUT_SNS_P0",
+    "ll_new": -0.7323,
+    "ul_new": 0.7198
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_OUT_SNS_P1",
+    "ll_new": -0.7576,
+    "ul_new": 0.7485
+  },
+  {
+    "item_name": "AMR_DELTA_CC1_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_CC2_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_CC1_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_CC2_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_CESD",
+    "ll_new": -0.835,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA_RPD1_P0",
+    "ll_new": -0.3482,
+    "ul_new": 0.7666
+  },
+  {
+    "item_name": "AMR_DELTA_RPD2_P0",
+    "ll_new": -0.3487,
+    "ul_new": 0.8398
+  },
+  {
+    "item_name": "AMR_DELTA_RPD1_P1",
+    "ll_new": -0.2338,
+    "ul_new": 0.9034
+  },
+  {
+    "item_name": "AMR_DELTA_RPD2_P1",
+    "ll_new": -0.3692,
+    "ul_new": 0.7889
+  },
+  {
+    "item_name": "AMR_PRE_CC1_SYS_P0",
+    "ll_new": -2025.0074,
+    "ul_new": 2061.5438
+  },
+  {
+    "item_name": "AMR_PRE_CC2_SYS_P0",
+    "ll_new": -1653.8232,
+    "ul_new": 1682.3125
+  },
+  {
+    "item_name": "AMR_PRE_CC1_SYS_P1",
+    "ll_new": -1654.1892,
+    "ul_new": 1683.106
+  },
+  {
+    "item_name": "AMR_PRE_CC2_SYS_P1",
+    "ll_new": -1653.8461,
+    "ul_new": 1682.3179
+  },
+  {
+    "item_name": "AMR_PRE_SBU1_OUT_P0",
+    "ll_new": -2344.3819,
+    "ul_new": 2377.2156
+  },
+  {
+    "item_name": "AMR_PRE_SBU2_OUT_P0",
+    "ll_new": -2030.8186,
+    "ul_new": 2056.3551
+  },
+  {
+    "item_name": "AMR_PRE_SBU1_OUT_P1",
+    "ll_new": -1176.1651,
+    "ul_new": 1186.1835
+  },
+  {
+    "item_name": "AMR_PRE_SBU2_OUT_P1",
+    "ll_new": -1175.1205,
+    "ul_new": 1185.4568
+  },
+  {
+    "item_name": "AMR_PRE_V5V",
+    "ll_new": -26.5437,
+    "ul_new": 32.7713
+  },
+  {
+    "item_name": "AMR_PRE_SCL_SDA",
+    "ll_new": -5.2673,
+    "ul_new": 40.9879
+  },
+  {
+    "item_name": "AMR_PRE_FRS_EN_P0",
+    "ll_new": 1.7823,
+    "ul_new": 3.3609
+  },
+  {
+    "item_name": "AMR_PRE_FRS_EN_P1",
+    "ll_new": 1.7799,
+    "ul_new": 3.3688
+  },
+  {
+    "item_name": "AMR_PRE_INTB",
+    "ll_new": 132.5275,
+    "ul_new": 155.558
+  },
+  {
+    "item_name": "AMR_PRE_LDO3V3",
+    "ll_new": -806.9196,
+    "ul_new": 1795.7262
+  },
+  {
+    "item_name": "AMR_PRE_VIN_3V3",
+    "ll_new": 451.7579,
+    "ul_new": 755.5123
+  },
+  {
+    "item_name": "AMR_PRE_VDDIO",
+    "ll_new": -1.0015,
+    "ul_new": 0.8431
+  },
+  {
+    "item_name": "AMR_PRE_PA_20V5A_OFF",
+    "ll_new": 1.4776,
+    "ul_new": 4.09
+  },
+  {
+    "item_name": "AMR_PRE_PB_20V5A_OFF",
+    "ll_new": 1.4674,
+    "ul_new": 4.0936
+  },
+  {
+    "item_name": "AMR_PRE_VBUS_DIV_P0",
+    "ll_new": 2088.4463,
+    "ul_new": 2419.5979
+  },
+  {
+    "item_name": "AMR_PRE_VBUS_DIV_P1",
+    "ll_new": 2019.2966,
+    "ul_new": 2499.3396
+  },
+  {
+    "item_name": "AMR_PRE_SRC_CUR_P0",
+    "ll_new": 317.0104,
+    "ul_new": 383.9955
+  },
+  {
+    "item_name": "AMR_PRE_SRC_CUR_P1",
+    "ll_new": 296.4383,
+    "ul_new": 405.1641
+  },
+  {
+    "item_name": "AMR_PRE_SBU_OVP_P0",
+    "ll_new": 408.8553,
+    "ul_new": 499.5048
+  },
+  {
+    "item_name": "AMR_PRE_SBU_OVP_P1",
+    "ll_new": 398.2709,
+    "ul_new": 503.751
+  },
+  {
+    "item_name": "AMR_PRE_V5V_DIV",
+    "ll_new": 418.756,
+    "ul_new": 535.4881
+  },
+  {
+    "item_name": "AMR_CC1_SYS_P0",
+    "ll_new": -2051.1149,
+    "ul_new": 2258.158
+  },
+  {
+    "item_name": "AMR_CC2_SYS_P0",
+    "ll_new": -1708.3183,
+    "ul_new": 1906.741
+  },
+  {
+    "item_name": "AMR_CC1_SYS_P1",
+    "ll_new": -1709.5956,
+    "ul_new": 1908.8764
+  },
+  {
+    "item_name": "AMR_CC2_SYS_P1",
+    "ll_new": -1710.9471,
+    "ul_new": 1912.0447
+  },
+  {
+    "item_name": "AMR_SBU1_OUT_P0",
+    "ll_new": -2363.2562,
+    "ul_new": 2579.4472
+  },
+  {
+    "item_name": "AMR_SBU2_OUT_P0",
+    "ll_new": -2072.6013,
+    "ul_new": 2283.2488
+  },
+  {
+    "item_name": "AMR_SBU1_OUT_P1",
+    "ll_new": -1319.1814,
+    "ul_new": 1512.5457
+  },
+  {
+    "item_name": "AMR_SBU2_OUT_P1",
+    "ll_new": -1323.3552,
+    "ul_new": 1520.4679
+  },
+  {
+    "item_name": "AMR_V5V",
+    "ll_new": -26.6625,
+    "ul_new": 33.2209
+  },
+  {
+    "item_name": "AMR_SCL_SDA",
+    "ll_new": -50.8836,
+    "ul_new": 98.301
+  },
+  {
+    "item_name": "AMR_FRS_EN_P0",
+    "ll_new": 3.4036,
+    "ul_new": 5.9693
+  },
+  {
+    "item_name": "AMR_FRS_EN_P1",
+    "ll_new": 3.4136,
+    "ul_new": 5.9735
+  },
+  {
+    "item_name": "AMR_INTB",
+    "ll_new": 295.5393,
+    "ul_new": 349.1889
+  },
+  {
+    "item_name": "AMR_LDO3V3",
+    "ll_new": 1403.9317,
+    "ul_new": 2251.9269
+  },
+  {
+    "item_name": "AMR_VIN_3V3",
+    "ll_new": 555.399,
+    "ul_new": 1440.9906
+  },
+  {
+    "item_name": "AMR_VDDIO",
+    "ll_new": -1.5868,
+    "ul_new": 1.1584
+  },
+  {
+    "item_name": "AMR_PA_20V5A_OFF",
+    "ll_new": 2.6922,
+    "ul_new": 7.1107
+  },
+  {
+    "item_name": "AMR_PB_20V5A_OFF",
+    "ll_new": 2.7008,
+    "ul_new": 7.0873
+  },
+  {
+    "item_name": "AMR_VBUS_DIV_P0",
+    "ll_new": 5065.1519,
+    "ul_new": 5497.6376
+  },
+  {
+    "item_name": "AMR_VBUS_DIV_P1",
+    "ll_new": 4952.8557,
+    "ul_new": 5655.7213
+  },
+  {
+    "item_name": "AMR_SRC_CUR_P0",
+    "ll_new": 715.9516,
+    "ul_new": 879.1616
+  },
+  {
+    "item_name": "AMR_SRC_CUR_P1",
+    "ll_new": 601.4691,
+    "ul_new": 994.2584
+  },
+  {
+    "item_name": "AMR_SBU_OVP_P1",
+    "ll_new": 1019.4689,
+    "ul_new": 1201.0815
+  },
+  {
+    "item_name": "AMR_SBU_OVP_P0",
+    "ll_new": 1037.5257,
+    "ul_new": 1195.1987
+  },
+  {
+    "item_name": "AMR_V5V_DIV",
+    "ll_new": 1314.3087,
+    "ul_new": 1516.7194
+  },
+  {
+    "item_name": "AMR_PST_CC2_SYS_P1",
+    "ll_new": -1653.8504,
+    "ul_new": 1682.3212
+  },
+  {
+    "item_name": "AMR_PST_CC1_SYS_P0",
+    "ll_new": -2025.0102,
+    "ul_new": 2061.5418
+  },
+  {
+    "item_name": "AMR_PST_CC2_SYS_P0",
+    "ll_new": -1653.811,
+    "ul_new": 1682.3013
+  },
+  {
+    "item_name": "AMR_PST_CC1_SYS_P1",
+    "ll_new": -1654.1892,
+    "ul_new": 1683.1058
+  },
+  {
+    "item_name": "AMR_PST_SBU1_OUT_P0",
+    "ll_new": -2344.3818,
+    "ul_new": 2377.2151
+  },
+  {
+    "item_name": "AMR_PST_SBU1_OUT_P1",
+    "ll_new": -1176.1672,
+    "ul_new": 1186.1818
+  },
+  {
+    "item_name": "AMR_PST_SBU2_OUT_P0",
+    "ll_new": -2030.8093,
+    "ul_new": 2056.3455
+  },
+  {
+    "item_name": "AMR_PST_SBU2_OUT_P1",
+    "ll_new": -1175.1216,
+    "ul_new": 1185.4589
+  },
+  {
+    "item_name": "AMR_PST_V5V",
+    "ll_new": -26.5422,
+    "ul_new": 32.7451
+  },
+  {
+    "item_name": "AMR_PST_SCL_SDA",
+    "ll_new": -5.1755,
+    "ul_new": 40.8862
+  },
+  {
+    "item_name": "AMR_PST_FRS_EN_P0",
+    "ll_new": 1.7707,
+    "ul_new": 3.3715
+  },
+  {
+    "item_name": "AMR_PST_FRS_EN_P1",
+    "ll_new": 1.7765,
+    "ul_new": 3.3725
+  },
+  {
+    "item_name": "AMR_PST_INTB",
+    "ll_new": 132.5438,
+    "ul_new": 155.5589
+  },
+  {
+    "item_name": "AMR_PST_LDO3V3",
+    "ll_new": 810.1346,
+    "ul_new": 1104.7641
+  },
+  {
+    "item_name": "AMR_PST_VIN_3V3",
+    "ll_new": 451.6163,
+    "ul_new": 755.2286
+  },
+  {
+    "item_name": "AMR_PST_VDDIO",
+    "ll_new": -1.0174,
+    "ul_new": 0.8533
+  },
+  {
+    "item_name": "AMR_PST_PA_20V5A_OFF",
+    "ll_new": 1.4857,
+    "ul_new": 4.0915
+  },
+  {
+    "item_name": "AMR_PST_PB_20V5A_OFF",
+    "ll_new": 1.4858,
+    "ul_new": 4.0881
+  },
+  {
+    "item_name": "AMR_PST_VBUS_DIV_P0",
+    "ll_new": 2088.4355,
+    "ul_new": 2419.6655
+  },
+  {
+    "item_name": "AMR_PST_VBUS_DIV_P1",
+    "ll_new": 2019.1965,
+    "ul_new": 2499.1688
+  },
+  {
+    "item_name": "AMR_PST_SRC_CUR_P0",
+    "ll_new": 317.0408,
+    "ul_new": 384.0218
+  },
+  {
+    "item_name": "AMR_PST_SRC_CUR_P1",
+    "ll_new": 296.507,
+    "ul_new": 405.2383
+  },
+  {
+    "item_name": "AMR_PST_SBU_OVP_P1",
+    "ll_new": 398.2272,
+    "ul_new": 503.708
+  },
+  {
+    "item_name": "AMR_PST_SBU_OVP_P0",
+    "ll_new": 408.7985,
+    "ul_new": 499.4853
+  },
+  {
+    "item_name": "AMR_PST_V5V_DIV",
+    "ll_new": 439.2286,
+    "ul_new": 542.9894
+  },
+  {
+    "item_name": "AMR_DELTA_CC2_SYS_P1",
+    "ll_new": -0.5528,
+    "ul_new": 0.5518
+  },
+  {
+    "item_name": "AMR_DELTA_CC1_SYS_P0",
+    "ll_new": -0.533,
+    "ul_new": 0.5283
+  },
+  {
+    "item_name": "AMR_DELTA_CC2_SYS_P0",
+    "ll_new": -0.5556,
+    "ul_new": 0.5566
+  },
+  {
+    "item_name": "AMR_DELTA_CC1_SYS_P1",
+    "ll_new": -0.5329,
+    "ul_new": 0.5328
+  },
+  {
+    "item_name": "AMR_DELTA_SBU1_OUT_P0",
+    "ll_new": -0.5206,
+    "ul_new": 0.5202
+  },
+  {
+    "item_name": "AMR_DELTA_SBU1_OUT_P1",
+    "ll_new": -0.5588,
+    "ul_new": 0.5551
+  },
+  {
+    "item_name": "AMR_DELTA_SBU2_OUT_P0",
+    "ll_new": -0.5486,
+    "ul_new": 0.5483
+  },
+  {
+    "item_name": "AMR_DELTA_SBU2_OUT_P1",
+    "ll_new": -0.562,
+    "ul_new": 0.5631
+  },
+  {
+    "item_name": "AMR_DELTA_V5V",
+    "ll_new": -0.2083,
+    "ul_new": 0.1836
+  },
+  {
+    "item_name": "AMR_DELTA_SCL",
+    "ll_new": -0.7502,
+    "ul_new": 0.7403
+  },
+  {
+    "item_name": "AMR_DELTA_FRS_EN_P0",
+    "ll_new": -0.5291,
+    "ul_new": 0.5282
+  },
+  {
+    "item_name": "AMR_DELTA_FRS_EN_P1",
+    "ll_new": -0.53,
+    "ul_new": 0.5303
+  },
+  {
+    "item_name": "AMR_DELTA_INTB",
+    "ll_new": -0.7621,
+    "ul_new": 0.7793
+  },
+  {
+    "item_name": "AMR_DELTA_LDO3V3",
+    "ll_new": -825.1874,
+    "ul_new": 1751.2795
+  },
+  {
+    "item_name": "AMR_DELTA_VIN_3V3",
+    "ll_new": -3.1751,
+    "ul_new": 2.7498
+  },
+  {
+    "item_name": "AMR_DELTA_VDDIO",
+    "ll_new": -0.5308,
+    "ul_new": 0.5252
+  },
+  {
+    "item_name": "AMR_DELTA_PA_20V5A_OFF",
+    "ll_new": -0.5343,
+    "ul_new": 0.5439
+  },
+  {
+    "item_name": "AMR_DELTA_PB_20V5A_OFF",
+    "ll_new": -0.5201,
+    "ul_new": 0.533
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_DIV_P0",
+    "ll_new": -1.3807,
+    "ul_new": 1.4375
+  },
+  {
+    "item_name": "AMR_DELTA_VBUS_DIV_P1",
+    "ll_new": -1.3178,
+    "ul_new": 1.0469
+  },
+  {
+    "item_name": "AMR_DELTA_SRC_CUR_P0",
+    "ll_new": -0.5289,
+    "ul_new": 0.5855
+  },
+  {
+    "item_name": "AMR_DELTA_SRC_CUR_P1",
+    "ll_new": -0.4481,
+    "ul_new": 0.5911
+  },
+  {
+    "item_name": "AMR_DELTA_SBU_OVP_P1",
+    "ll_new": -0.8522,
+    "ul_new": 0.7655
+  },
+  {
+    "item_name": "AMR_DELTA_SBU_OVP_P0",
+    "ll_new": -0.891,
+    "ul_new": 0.8147
+  },
+  {
+    "item_name": "AMR_DELTA_V5V_DIV",
+    "ll_new": -3.4952,
+    "ul_new": 31.4691
+  },
+  {
+    "item_name": "AMR_PRE_SNK_CTL_P0",
+    "ll_new": -536.2776,
+    "ul_new": 548.4865
+  },
+  {
+    "item_name": "AMR_PRE_SNK_CTL_P1",
+    "ll_new": -467.135,
+    "ul_new": 482.8692
+  },
+  {
+    "item_name": "AMR_SNK_CTL_P0",
+    "ll_new": -7.4809,
+    "ul_new": 25.0535
+  },
+  {
+    "item_name": "AMR_SNK_CTL_P1",
+    "ll_new": 0.9037,
+    "ul_new": 17.0659
+  },
+  {
+    "item_name": "AMR_PST_SNK_CTL_P0",
+    "ll_new": -536.4016,
+    "ul_new": 548.4788
+  },
+  {
+    "item_name": "AMR_PST_SNK_CTL_P1",
+    "ll_new": -465.7871,
+    "ul_new": 481.5251
+  },
+  {
+    "item_name": "AMR_DELTA_SNK_CTL_P0",
+    "ll_new": -1.0348,
+    "ul_new": 0.903
+  },
+  {
+    "item_name": "AMR_DELTA_SNK_CTL_P1",
+    "ll_new": -13.2232,
+    "ul_new": 13.227
+  },
+  {
+    "item_name": "AMR_PST_INIT_V5V",
+    "ll_new": -27.2779,
+    "ul_new": 31.2178
+  },
+  {
+    "item_name": "AMR_DELTA_INIT_V5V",
+    "ll_new": -0.1643,
+    "ul_new": 0.1657
+  },
+  {
+    "item_name": "OTP_BURNED_FLAG",
+    "ll_new": -0.06,
+    "ul_new": 1.9993
+  },
+  {
+    "item_name": "OTP_40",
+    "ll_new": -136.6127,
+    "ul_new": 142.6932
+  },
+  {
+    "item_name": "OTP_41",
+    "ll_new": -21.748,
+    "ul_new": 22.9806
+  },
+  {
+    "item_name": "OTP_42",
+    "ll_new": 129.8835,
+    "ul_new": 130.1173
+  },
+  {
+    "item_name": "OTP_43",
+    "ll_new": -93.8358,
+    "ul_new": 99.0889
+  },
+  {
+    "item_name": "OTP_44",
+    "ll_new": -98.9357,
+    "ul_new": 101.8405
+  },
+  {
+    "item_name": "OTP_45",
+    "ll_new": -12.0655,
+    "ul_new": 12.5915
+  },
+  {
+    "item_name": "OTP_46",
+    "ll_new": -0.1165,
+    "ul_new": 0.1173
+  },
+  {
+    "item_name": "OTP_47",
+    "ll_new": -185.2802,
+    "ul_new": 196.0491
+  },
+  {
+    "item_name": "OTP_48",
+    "ll_new": -0.1165,
+    "ul_new": 0.1173
+  },
+  {
+    "item_name": "OTP_49",
+    "ll_new": -186.9763,
+    "ul_new": 197.8302
+  },
+  {
+    "item_name": "OTP_4A",
+    "ll_new": -0.1165,
+    "ul_new": 0.1173
+  },
+  {
+    "item_name": "OTP_4B",
+    "ll_new": -24.4436,
+    "ul_new": 25.2027
+  },
+  {
+    "item_name": "REG_0XAA_01",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0XAA_02",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0XAA_03",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0XAA_04",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0XAA_05",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_06",
+    "ll_new": 42,
+    "ul_new": 42
+  },
+  {
+    "item_name": "REG_0XAA_07",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_08",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_09",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "REG_0XAA_0A",
+    "ll_new": 2,
+    "ul_new": 2
+  },
+  {
+    "item_name": "REG_0XAA_0B",
+    "ll_new": 16,
+    "ul_new": 16
+  },
+  {
+    "item_name": "REG_0XAA_0C",
+    "ll_new": 0,
+    "ul_new": 16
+  },
+  {
+    "item_name": "REG_0XAA_0D",
+    "ll_new": 16,
+    "ul_new": 16
+  },
+  {
+    "item_name": "REG_0XAA_0E",
+    "ll_new": 0,
+    "ul_new": 16
+  },
+  {
+    "item_name": "REG_0XAA_0F",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_10",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0XAA_11",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0XAA_12",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0XAA_13",
+    "ll_new": 0,
+    "ul_new": 8
+  },
+  {
+    "item_name": "REG_0XAA_14",
+    "ll_new": 10,
+    "ul_new": 10
+  },
+  {
+    "item_name": "REG_0XAA_15",
+    "ll_new": 2,
+    "ul_new": 2
+  },
+  {
+    "item_name": "REG_0XAA_16",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_17",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_18",
+    "ll_new": 8,
+    "ul_new": 8
+  },
+  {
+    "item_name": "REG_0XAA_19",
+    "ll_new": 10,
+    "ul_new": 10
+  },
+  {
+    "item_name": "REG_0XAA_1A",
+    "ll_new": 2,
+    "ul_new": 2
+  },
+  {
+    "item_name": "REG_0XAA_1B",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_1C",
+    "ll_new": 170,
+    "ul_new": 170
+  },
+  {
+    "item_name": "REG_0XAA_1D",
+    "ll_new": 42,
+    "ul_new": 42
+  },
+  {
+    "item_name": "REG_0X55_01",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0X55_02",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0X55_03",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0X55_04",
+    "ll_new": 0,
+    "ul_new": 254
+  },
+  {
+    "item_name": "REG_0X55_05",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_06",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_07",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_08",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_09",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "REG_0X55_0A",
+    "ll_new": 2,
+    "ul_new": 2
+  },
+  {
+    "item_name": "REG_0X55_0B",
+    "ll_new": 16,
+    "ul_new": 16
+  },
+  {
+    "item_name": "REG_0X55_0C",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "REG_0X55_0D",
+    "ll_new": 16,
+    "ul_new": 16
+  },
+  {
+    "item_name": "REG_0X55_0E",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "REG_0X55_0F",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_10",
+    "ll_new": 21,
+    "ul_new": 21
+  },
+  {
+    "item_name": "REG_0X55_11",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_12",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_13",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "REG_0X55_14",
+    "ll_new": 21,
+    "ul_new": 21
+  },
+  {
+    "item_name": "REG_0X55_15",
+    "ll_new": 1,
+    "ul_new": 1
+  },
+  {
+    "item_name": "REG_0X55_16",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_17",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_18",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "REG_0X55_19",
+    "ll_new": 21,
+    "ul_new": 21
+  },
+  {
+    "item_name": "REG_0X55_1A",
+    "ll_new": 1,
+    "ul_new": 1
+  },
+  {
+    "item_name": "REG_0X55_1B",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_1C",
+    "ll_new": 85,
+    "ul_new": 85
+  },
+  {
+    "item_name": "REG_0X55_1D",
+    "ll_new": 21,
+    "ul_new": 21
+  },
+  {
+    "item_name": "TRIM_VBG_PRE",
+    "ll_new": 1.1344,
+    "ul_new": 1.3363
+  },
+  {
+    "item_name": "TRIM_VBG_PRE_BIT",
+    "ll_new": 0,
+    "ul_new": 255
+  },
+  {
+    "item_name": "TRIM_VBG_POST",
+    "ll_new": 1.2176,
+    "ul_new": 1.2421
+  },
+  {
+    "item_name": "TRIM_VBG_POST_BIT",
+    "ll_new": -27.7319,
+    "ul_new": 38.375
+  },
+  {
+    "item_name": "TRIM_VBG_TARGET",
+    "ll_new": 1.23,
+    "ul_new": 1.23
+  },
+  {
+    "item_name": "TRIM_VREF_PRE",
+    "ll_new": 1.0819,
+    "ul_new": 1.1041
+  },
+  {
+    "item_name": "TRIM_VREF_PRE_BIT",
+    "ll_new": 0,
+    "ul_new": 255
+  },
+  {
+    "item_name": "TRIM_VREF_POST",
+    "ll_new": 1.0839,
+    "ul_new": 1.1188
+  },
+  {
+    "item_name": "TRIM_VREF_POST_BIT",
+    "ll_new": -21.4017,
+    "ul_new": 46.2886
+  },
+  {
+    "item_name": "TRIM_VREF_TARGET",
+    "ll_new": 1.1,
+    "ul_new": 1.1
+  },
+  {
+    "item_name": "TRIM_IREF_PRE",
+    "ll_new": 1.5524,
+    "ul_new": 2.0321
+  },
+  {
+    "item_name": "TRIM_IREF_PRE_BIT",
+    "ll_new": 0,
+    "ul_new": 255
+  },
+  {
+    "item_name": "TRIM_IREF_POST",
+    "ll_new": 1.5783,
+    "ul_new": 1.9234
+  },
+  {
+    "item_name": "TRIM_IREF_POST_BIT",
+    "ll_new": -38.0273,
+    "ul_new": 50.8238
+  },
+  {
+    "item_name": "TRIM_IREF_TARGET",
+    "ll_new": 1.75,
+    "ul_new": 1.75
+  },
+  {
+    "item_name": "TRIM_OSC_PRE",
+    "ll_new": 14.9626,
+    "ul_new": 20.2675
+  },
+  {
+    "item_name": "TRIM_OSC_PRE_BIT",
+    "ll_new": 0,
+    "ul_new": 255
+  },
+  {
+    "item_name": "TRIM_OSC_POST",
+    "ll_new": 13.1523,
+    "ul_new": 17.6622
+  },
+  {
+    "item_name": "TRIM_OSC_POST_BIT",
+    "ll_new": -0.0228,
+    "ul_new": 1.9962
+  },
+  {
+    "item_name": "TRIM_OSC_TARGET",
+    "ll_new": 15.625,
+    "ul_new": 15.625
+  },
+  {
+    "item_name": "TRIM_LDO_PRE1",
+    "ll_new": 2.9094,
+    "ul_new": 3.1533
+  },
+  {
+    "item_name": "TRIM_LDO_PRE_BIT1",
+    "ll_new": 0,
+    "ul_new": 4
+  },
+  {
+    "item_name": "TRIM_LDO_POST1",
+    "ll_new": 3.0625,
+    "ul_new": 3.2354
+  },
+  {
+    "item_name": "TRIM_LDO_POST_BIT1",
+    "ll_new": -0.3674,
+    "ul_new": 5.5918
+  },
+  {
+    "item_name": "TRIM_LDO_TARGET1",
+    "ll_new": 3.15,
+    "ul_new": 3.15
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P0_PRE",
+    "ll_new": 0.9051,
+    "ul_new": 1.3453
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P0_PRE_BIT",
+    "ll_new": -2.5314,
+    "ul_new": 3.2857
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P0_POST",
+    "ll_new": 0.988,
+    "ul_new": 1.2716
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P0_POST_BIT",
+    "ll_new": -25.8854,
+    "ul_new": 31.0141
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P0_TARGET",
+    "ll_new": 1.13,
+    "ul_new": 1.13
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P0_PRE",
+    "ll_new": 0.5719,
+    "ul_new": 1.4548
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P0_PRE_BIT",
+    "ll_new": 0,
+    "ul_new": 32
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P0_POST",
+    "ll_new": 1.1815,
+    "ul_new": 1.3296
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P0_POST_BIT",
+    "ll_new": -11.0014,
+    "ul_new": 28.7119
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P0_TARGET",
+    "ll_new": 1.25,
+    "ul_new": 1.25
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P1_PRE",
+    "ll_new": 0.9014,
+    "ul_new": 1.3508
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P1_PRE_BIT",
+    "ll_new": 1,
+    "ul_new": 1
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P1_POST",
+    "ll_new": 0.9883,
+    "ul_new": 1.2711
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P1_POST_BIT",
+    "ll_new": -26.5871,
+    "ul_new": 31.9579
+  },
+  {
+    "item_name": "TRIM_SRC_LIN_P1_TARGET",
+    "ll_new": 1.13,
+    "ul_new": 1.13
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P1_PRE",
+    "ll_new": 0.5598,
+    "ul_new": 1.8937
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P1_PRE_BIT",
+    "ll_new": 0,
+    "ul_new": 32
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P1_POST",
+    "ll_new": 1.1684,
+    "ul_new": 1.3316
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P1_POST_BIT",
+    "ll_new": -13.9516,
+    "ul_new": 32.4822
+  },
+  {
+    "item_name": "TRIM_SRC_SAT_P1_TARGET",
+    "ll_new": 1.25,
+    "ul_new": 1.25
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P0_PRE",
+    "ll_new": 0.3856,
+    "ul_new": 0.5197
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P0_PRE_BIT",
+    "ll_new": -2.1982,
+    "ul_new": 3.5079
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P0_POST",
+    "ll_new": 0.4141,
+    "ul_new": 0.4861
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P0_POST_BIT",
+    "ll_new": -4.8586,
+    "ul_new": 6.0073
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P0_TARGET",
+    "ll_new": 0.45,
+    "ul_new": 0.45
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P1_PRE",
+    "ll_new": 0.3718,
+    "ul_new": 0.5328
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P1_PRE_BIT",
+    "ll_new": -2.0923,
+    "ul_new": 3.4684
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P1_POST",
+    "ll_new": 0.3864,
+    "ul_new": 0.5139
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P1_POST_BIT",
+    "ll_new": -4.299,
+    "ul_new": 5.5332
+  },
+  {
+    "item_name": "TRIM_SRC_CUR_P1_TARGET",
+    "ll_new": 0.45,
+    "ul_new": 0.45
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P0_PRE",
+    "ll_new": 282.6384,
+    "ul_new": 614.7284
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P0_PRE_BIT",
+    "ll_new": -5.8856,
+    "ul_new": 28.3465
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P0_POST",
+    "ll_new": 414.7422,
+    "ul_new": 466.2355
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P0_POST_BIT",
+    "ll_new": -4.6602,
+    "ul_new": 26.9135
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P0_TARGET",
+    "ll_new": 440,
+    "ul_new": 440
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P1_PRE",
+    "ll_new": 261.5412,
+    "ul_new": 615.9898
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P1_PRE_BIT",
+    "ll_new": -5.6759,
+    "ul_new": 26.2993
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P1_POST",
+    "ll_new": 402.989,
+    "ul_new": 477.5906
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P1_POST_BIT",
+    "ll_new": -4.2515,
+    "ul_new": 26.266
+  },
+  {
+    "item_name": "TRIM_VCN1_LIN_P1_TARGET",
+    "ll_new": 440,
+    "ul_new": 440
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P0_PRE",
+    "ll_new": 282.9489,
+    "ul_new": 610.5396
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P0_PRE_BIT",
+    "ll_new": -5.7226,
+    "ul_new": 27.9167
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P0_POST",
+    "ll_new": 409.3823,
+    "ul_new": 471.2033
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P0_POST_BIT",
+    "ll_new": -4.7038,
+    "ul_new": 26.8857
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P0_TARGET",
+    "ll_new": 440,
+    "ul_new": 440
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P1_PRE",
+    "ll_new": 267.916,
+    "ul_new": 616.1597
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P1_PRE_BIT",
+    "ll_new": -6.1926,
+    "ul_new": 26.8814
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P1_POST",
+    "ll_new": 413.2672,
+    "ul_new": 467.7253
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P1_POST_BIT",
+    "ll_new": -3.09,
+    "ul_new": 25.0602
+  },
+  {
+    "item_name": "TRIM_VCN2_LIN_P1_TARGET",
+    "ll_new": 440,
+    "ul_new": 440
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_BIT",
+    "ll_new": 0.1848,
+    "ul_new": 1.7793
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P0_31V_PRE",
+    "ll_new": -3.9241,
+    "ul_new": 34.8064
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_BIT_POST",
+    "ll_new": -1.6811,
+    "ul_new": 3.9411
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P0_31V_POST",
+    "ll_new": 0.8243,
+    "ul_new": 27.8851
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P1_31V_POST",
+    "ll_new": 0.8943,
+    "ul_new": 27.2815
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P0_31V_POST",
+    "ll_new": 23.9865,
+    "ul_new": 54.0186
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P1_31V_POST",
+    "ll_new": 23.9099,
+    "ul_new": 53.619
+  },
+  {
+    "item_name": "OTP_BURN_FLAG",
+    "ll_new": -0.0507,
+    "ul_new": 1.991
+  },
+  {
+    "item_name": "OTP_READ_40",
+    "ll_new": -429.186,
+    "ul_new": 624.0342
+  },
+  {
+    "item_name": "OTP_READ_41",
+    "ll_new": -24.3938,
+    "ul_new": 68.7609
+  },
+  {
+    "item_name": "OTP_READ_42",
+    "ll_new": -87.3426,
+    "ul_new": 228.6933
+  },
+  {
+    "item_name": "OTP_READ_43",
+    "ll_new": -97.7127,
+    "ul_new": 254.3031
+  },
+  {
+    "item_name": "OTP_READ_44",
+    "ll_new": -431.6627,
+    "ul_new": 523.2153
+  },
+  {
+    "item_name": "OTP_READ_45",
+    "ll_new": -68.5098,
+    "ul_new": 89.3625
+  },
+  {
+    "item_name": "OTP_READ_46",
+    "ll_new": 0,
+    "ul_new": 255
+  },
+  {
+    "item_name": "OTP_READ_47",
+    "ll_new": -62.8365,
+    "ul_new": 437.498
+  },
+  {
+    "item_name": "OTP_READ_48",
+    "ll_new": 0,
+    "ul_new": 255
+  },
+  {
+    "item_name": "OTP_READ_49",
+    "ll_new": -45.0336,
+    "ul_new": 418.7674
+  },
+  {
+    "item_name": "OTP_READ_4A",
+    "ll_new": 0,
+    "ul_new": 255
+  },
+  {
+    "item_name": "OTP_READ_4B",
+    "ll_new": -123.2171,
+    "ul_new": 156.7681
+  },
+  {
+    "item_name": "OTP_COMPARE",
+    "ll_new": 1,
+    "ul_new": 1
+  },
+  {
+    "item_name": "LDO_POST",
+    "ll_new": 3.0623,
+    "ul_new": 3.2353
+  },
+  {
+    "item_name": "VBG_POST",
+    "ll_new": 1.2175,
+    "ul_new": 1.2422
+  },
+  {
+    "item_name": "VREF_POST",
+    "ll_new": 1.0838,
+    "ul_new": 1.1189
+  },
+  {
+    "item_name": "IREF_POST",
+    "ll_new": 1.578,
+    "ul_new": 1.9239
+  },
+  {
+    "item_name": "OSC_POST",
+    "ll_new": 13.1866,
+    "ul_new": 17.6328
+  },
+  {
+    "item_name": "SRC_LIN_P0_POST",
+    "ll_new": 1.0787,
+    "ul_new": 1.181
+  },
+  {
+    "item_name": "SRC_LIN_P1_POST",
+    "ll_new": 1.0795,
+    "ul_new": 1.1795
+  },
+  {
+    "item_name": "SRC_SAT_P0_POST1",
+    "ll_new": 1.185,
+    "ul_new": 1.3285
+  },
+  {
+    "item_name": "SRC_SAT_P1_POST1",
+    "ll_new": 1.183,
+    "ul_new": 1.3196
+  },
+  {
+    "item_name": "SRC_CUR_P0_POST",
+    "ll_new": 0.4141,
+    "ul_new": 0.4861
+  },
+  {
+    "item_name": "SRC_CUR_P1_POST",
+    "ll_new": 0.4145,
+    "ul_new": 0.4861
+  },
+  {
+    "item_name": "VCN1_LIN_P0_POST",
+    "ll_new": 414.5802,
+    "ul_new": 466.148
+  },
+  {
+    "item_name": "VCN1_LIN_P1_POST",
+    "ll_new": 414.8625,
+    "ul_new": 465.3154
+  },
+  {
+    "item_name": "VCN2_LIN_P0_POST",
+    "ll_new": 415.3201,
+    "ul_new": 464.8526
+  },
+  {
+    "item_name": "VCN2_LIN_P1_POST",
+    "ll_new": 413.4971,
+    "ul_new": 467.2794
+  },
+  {
+    "item_name": "ILK_V5V_OFF_PRE1",
+    "ll_new": 2.5696,
+    "ul_new": 3.1697
+  },
+  {
+    "item_name": "ILK_FRS_EN_P0",
+    "ll_new": 2.7084,
+    "ul_new": 3.5312
+  },
+  {
+    "item_name": "ILK_FRS_EN_P1",
+    "ll_new": 2.717,
+    "ul_new": 3.5256
+  },
+  {
+    "item_name": "RPD_FRS_EN_P0",
+    "ll_new": 0.9171,
+    "ul_new": 1.1995
+  },
+  {
+    "item_name": "RPD_FRS_EN_P1",
+    "ll_new": 0.9191,
+    "ul_new": 1.1964
+  },
+  {
+    "item_name": "IQ_STBY_VIN3V3",
+    "ll_new": 61.4625,
+    "ul_new": 91.8454
+  },
+  {
+    "item_name": "IQ_SNK_LDO3V3",
+    "ll_new": 3.2857,
+    "ul_new": 3.2935
+  },
+  {
+    "item_name": "IQ_SNK_VIN3V3",
+    "ll_new": 172.9789,
+    "ul_new": 226.2508
+  },
+  {
+    "item_name": "IQ_SNK_VBUS_P0",
+    "ll_new": 288.6095,
+    "ul_new": 345.479
+  },
+  {
+    "item_name": "IQ_SNK_VBUS_P1",
+    "ll_new": 287.9844,
+    "ul_new": 345.4768
+  },
+  {
+    "item_name": "IQ_SRC_VIN3V3_VBUS_P0",
+    "ll_new": 253.2275,
+    "ul_new": 322.2134
+  },
+  {
+    "item_name": "IQ_SRC_VIN3V3_VBUS_P1",
+    "ll_new": 256.0913,
+    "ul_new": 326.4341
+  },
+  {
+    "item_name": "IQ_SRC_VBUS_P0_V",
+    "ll_new": 4.982,
+    "ul_new": 4.9954
+  },
+  {
+    "item_name": "IQ_SRC_VBUS_P1_V",
+    "ll_new": 4.9816,
+    "ul_new": 4.9951
+  },
+  {
+    "item_name": "IQ_SRC_V5V_VBUS_P0",
+    "ll_new": 208.774,
+    "ul_new": 252.364
+  },
+  {
+    "item_name": "IQ_SRC_V5V_VBUS_P1",
+    "ll_new": 196.2406,
+    "ul_new": 261.4379
+  },
+  {
+    "item_name": "IQ_VCONN_V5V_CC1_P0",
+    "ll_new": 38.0415,
+    "ul_new": 60.8732
+  },
+  {
+    "item_name": "IQ_VCONN_V5V_CC2_P0",
+    "ll_new": 37.991,
+    "ul_new": 60.0436
+  },
+  {
+    "item_name": "IQ_VCONN_V5V_CC1_P1",
+    "ll_new": 37.8234,
+    "ul_new": 60.7009
+  },
+  {
+    "item_name": "IQ_VCONN_V5V_CC2_P1",
+    "ll_new": 38.19,
+    "ul_new": 59.3741
+  },
+  {
+    "item_name": "V5V_UVLO_RISE",
+    "ll_new": 3.5002,
+    "ul_new": 3.7057
+  },
+  {
+    "item_name": "V5V_UVLO_FALL",
+    "ll_new": 3.2584,
+    "ul_new": 3.4532
+  },
+  {
+    "item_name": "V5V_UVLO_HYS",
+    "ll_new": 0.2182,
+    "ul_new": 0.2752
+  },
+  {
+    "item_name": "V5V_REG_VBUS_P0",
+    "ll_new": 4.7321,
+    "ul_new": 18.0061
+  },
+  {
+    "item_name": "V5V_REG_VBUS_P1",
+    "ll_new": 8.0291,
+    "ul_new": 21.6669
+  },
+  {
+    "item_name": "VIN3V3_UVLO_RISE",
+    "ll_new": 2.4965,
+    "ul_new": 2.6674
+  },
+  {
+    "item_name": "VIN3V3_UVLO_FALL",
+    "ll_new": 2.2252,
+    "ul_new": 2.381
+  },
+  {
+    "item_name": "VIN3V3_UVLO_HYS",
+    "ll_new": 0.2571,
+    "ul_new": 0.3018
+  },
+  {
+    "item_name": "ILDO3V3_LIM",
+    "ll_new": 80.9468,
+    "ul_new": 125.1481
+  },
+  {
+    "item_name": "VIN3V3_REG",
+    "ll_new": 8.1595,
+    "ul_new": 15.6938
+  },
+  {
+    "item_name": "INTERNAL_SW_ON_RES",
+    "ll_new": 1.8738,
+    "ul_new": 2.1529
+  },
+  {
+    "item_name": "VOL_INTB_1MA",
+    "ll_new": -0.0087,
+    "ul_new": -0.0076
+  },
+  {
+    "item_name": "RPULLUP_INTB",
+    "ll_new": 8.8484,
+    "ul_new": 10.1867
+  },
+  {
+    "item_name": "LDO_REG_5V_5MA",
+    "ll_new": 3.061,
+    "ul_new": 3.2339
+  },
+  {
+    "item_name": "LDO_REG_5V_30MA",
+    "ll_new": 3.0572,
+    "ul_new": 3.2291
+  },
+  {
+    "item_name": "LDO_REG_28V_5MA",
+    "ll_new": 3.0569,
+    "ul_new": 3.2328
+  },
+  {
+    "item_name": "LDO_REG_28V_30MA",
+    "ll_new": 3.0525,
+    "ul_new": 3.227
+  },
+  {
+    "item_name": "VIH_FRS_EN_P0",
+    "ll_new": 0.803,
+    "ul_new": 0.9312
+  },
+  {
+    "item_name": "VIL_FRS_EN_P0",
+    "ll_new": 0.6611,
+    "ul_new": 0.783
+  },
+  {
+    "item_name": "VIH_FRS_EN_P1",
+    "ll_new": 0.8034,
+    "ul_new": 0.9297
+  },
+  {
+    "item_name": "VIL_FRS_EN_P1",
+    "ll_new": 0.66,
+    "ul_new": 0.7826
+  },
+  {
+    "item_name": "VIH_PA_20V5A_OFF",
+    "ll_new": 0.8023,
+    "ul_new": 0.929
+  },
+  {
+    "item_name": "VIL_PA_20V5A_OFF",
+    "ll_new": 0.6606,
+    "ul_new": 0.7819
+  },
+  {
+    "item_name": "VIH_PB_20V5A_OFF",
+    "ll_new": 0.8017,
+    "ul_new": 0.9282
+  },
+  {
+    "item_name": "VIL_PB_20V5A_OFF",
+    "ll_new": 0.6596,
+    "ul_new": 0.7819
+  },
+  {
+    "item_name": "VIH_SDA",
+    "ll_new": 0.7974,
+    "ul_new": 0.9262
+  },
+  {
+    "item_name": "VIL_SDA",
+    "ll_new": 0.6573,
+    "ul_new": 0.7794
+  },
+  {
+    "item_name": "VIH_SCL",
+    "ll_new": 0.7961,
+    "ul_new": 0.9239
+  },
+  {
+    "item_name": "VIL_SCL",
+    "ll_new": 0.6545,
+    "ul_new": 0.7765
+  },
+  {
+    "item_name": "I_LKG_VBUS_P0_5V_OFF",
+    "ll_new": 82.6802,
+    "ul_new": 95.731
+  },
+  {
+    "item_name": "I_LKG_VBUS_P0_30V_OFF",
+    "ll_new": 345.8724,
+    "ul_new": 392.1514
+  },
+  {
+    "item_name": "R_VBUS_P0_5V",
+    "ll_new": 276.0393,
+    "ul_new": 299.331
+  },
+  {
+    "item_name": "R_VBUS_P0_30V",
+    "ll_new": 1672.5818,
+    "ul_new": 1907.867
+  },
+  {
+    "item_name": "RDS_ON_SRC_VBUS_P0",
+    "ll_new": 31.2569,
+    "ul_new": 38.4199
+  },
+  {
+    "item_name": "I_LKG_VBUS_P1_5V_OFF",
+    "ll_new": 82.6048,
+    "ul_new": 95.7152
+  },
+  {
+    "item_name": "I_LKG_VBUS_P1_30V_OFF",
+    "ll_new": 345.6491,
+    "ul_new": 391.5173
+  },
+  {
+    "item_name": "R_VBUS_P1_5V",
+    "ll_new": 276.897,
+    "ul_new": 298.5513
+  },
+  {
+    "item_name": "R_VBUS_P1_30V",
+    "ll_new": 1676.8271,
+    "ul_new": 1905.3699
+  },
+  {
+    "item_name": "RDS_ON_SRC_VBUS_P1",
+    "ll_new": 29.292,
+    "ul_new": 33.6137
+  },
+  {
+    "item_name": "VBUS_P0_UVLO_RISE",
+    "ll_new": 3.5068,
+    "ul_new": 3.7477
+  },
+  {
+    "item_name": "VBUS_P0_UVLO_FALL",
+    "ll_new": 3.2631,
+    "ul_new": 3.4963
+  },
+  {
+    "item_name": "VBUS_P0_UVLO_HYS",
+    "ll_new": 0.2245,
+    "ul_new": 0.2706
+  },
+  {
+    "item_name": "VBUS_P0_OV_23V",
+    "ll_new": 22.0674,
+    "ul_new": 24.0564
+  },
+  {
+    "item_name": "VBUS_P0_OV_31P6V",
+    "ll_new": 30.4036,
+    "ul_new": 33.0682
+  },
+  {
+    "item_name": "VBUS_P1_UVLO_RISE",
+    "ll_new": 3.5107,
+    "ul_new": 3.7468
+  },
+  {
+    "item_name": "VBUS_P1_UVLO_FALL",
+    "ll_new": 3.2671,
+    "ul_new": 3.4951
+  },
+  {
+    "item_name": "VBUS_P1_UVLO_HYS",
+    "ll_new": 0.2246,
+    "ul_new": 0.2707
+  },
+  {
+    "item_name": "VBUS_P1_OV_23V",
+    "ll_new": 22.0696,
+    "ul_new": 24.0781
+  },
+  {
+    "item_name": "VBUS_P1_OV_31P6V",
+    "ll_new": 30.4101,
+    "ul_new": 33.0934
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P0_5V",
+    "ll_new": 7.8354,
+    "ul_new": 21.1784
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P0_5V",
+    "ll_new": 33.6601,
+    "ul_new": 55.6251
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P1_5V",
+    "ll_new": 7.7595,
+    "ul_new": 21.3805
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P1_5V",
+    "ll_new": 33.4825,
+    "ul_new": 55.8666
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P0_17P5V",
+    "ll_new": 3.5006,
+    "ul_new": 17.6406
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P0_17P5V",
+    "ll_new": 29.9866,
+    "ul_new": 51.6939
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P1_17P5V",
+    "ll_new": 3.1701,
+    "ul_new": 17.767
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P1_17P5V",
+    "ll_new": 29.6098,
+    "ul_new": 51.7789
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P0_31V",
+    "ll_new": 24.0081,
+    "ul_new": 53.9763
+  },
+  {
+    "item_name": "RCPS_SNK_VBUS_P1_31V",
+    "ll_new": 23.4828,
+    "ul_new": 53.8571
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P0_31V",
+    "ll_new": 1.2311,
+    "ul_new": 28.2493
+  },
+  {
+    "item_name": "RCP_SNK_VBUS_P1_31V",
+    "ll_new": 1.2799,
+    "ul_new": 27.6173
+  },
+  {
+    "item_name": "RCP_SRC_VBUS_P0",
+    "ll_new": 2.8792,
+    "ul_new": 20.0377
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P0",
+    "ll_new": 27.7719,
+    "ul_new": 55.7861
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P0_115mV",
+    "ll_new": 90.5789,
+    "ul_new": 130.1408
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P0_177mV",
+    "ll_new": 147.1619,
+    "ul_new": 203.7131
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P0_234mV",
+    "ll_new": 196.5318,
+    "ul_new": 267.7104
+  },
+  {
+    "item_name": "RCP_SRC_VBUS_P1",
+    "ll_new": 4.5009,
+    "ul_new": 19.4959
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P1",
+    "ll_new": 27.8056,
+    "ul_new": 55.852
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P1_115mV",
+    "ll_new": 91.005,
+    "ul_new": 129.9261
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P1_177mV",
+    "ll_new": 147.82,
+    "ul_new": 203.147
+  },
+  {
+    "item_name": "RCPS_SRC_VBUS_P1_234mV",
+    "ll_new": 197.2615,
+    "ul_new": 267.1871
+  },
+  {
+    "item_name": "V_SNK_CTL_P0",
+    "ll_new": 34.1135,
+    "ul_new": 37.8872
+  },
+  {
+    "item_name": "I_SNK_CTL_P0_H",
+    "ll_new": 8.374,
+    "ul_new": 15.9701
+  },
+  {
+    "item_name": "VOH_SNK_CTL_P0",
+    "ll_new": 3.2845,
+    "ul_new": 3.2924
+  },
+  {
+    "item_name": "VOH_SNK_CTL_P0_80UA",
+    "ll_new": 3.2609,
+    "ul_new": 3.2694
+  },
+  {
+    "item_name": "VOH_SNK_CTL_P0_100UA",
+    "ll_new": 3.2549,
+    "ul_new": 3.2638
+  },
+  {
+    "item_name": "I_SNK_CTL_P0_L",
+    "ll_new": 0.9246,
+    "ul_new": 1.0547
+  },
+  {
+    "item_name": "VOL_SNK_CTL_P0_100UA",
+    "ll_new": 0.0115,
+    "ul_new": 0.0141
+  },
+  {
+    "item_name": "VOH_VBUS_OUT_SNS_P0_LDO",
+    "ll_new": 3.243,
+    "ul_new": 3.2527
+  },
+  {
+    "item_name": "VOH_VBUS_OUT_SNS_P0_VDDIO",
+    "ll_new": 1.7189,
+    "ul_new": 1.7295
+  },
+  {
+    "item_name": "IIH_VBUS_OUT_SNS_P0",
+    "ll_new": -0.2879,
+    "ul_new": 0.2901
+  },
+  {
+    "item_name": "IIL_VBUS_OUT_SNS_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "V_SNK_CTL_P1",
+    "ll_new": 34.1723,
+    "ul_new": 37.9424
+  },
+  {
+    "item_name": "I_SNK_CTL_P1_H",
+    "ll_new": 9.208,
+    "ul_new": 18.5096
+  },
+  {
+    "item_name": "VOH_SNK_CTL_P1",
+    "ll_new": 3.2844,
+    "ul_new": 3.2923
+  },
+  {
+    "item_name": "VOH_SNK_CTL_P1_80UA",
+    "ll_new": 3.2606,
+    "ul_new": 3.2693
+  },
+  {
+    "item_name": "VOH_SNK_CTL_P1_100UA",
+    "ll_new": 3.2546,
+    "ul_new": 3.2637
+  },
+  {
+    "item_name": "I_SNK_CTL_P1_L",
+    "ll_new": 0.9185,
+    "ul_new": 1.0564
+  },
+  {
+    "item_name": "VOL_SNK_CTL_P1_100UA",
+    "ll_new": 0.0114,
+    "ul_new": 0.0141
+  },
+  {
+    "item_name": "VOH_VBUS_OUT_SNS_P1_LDO",
+    "ll_new": 3.2437,
+    "ul_new": 3.2532
+  },
+  {
+    "item_name": "VOH_VBUS_OUT_SNS_P1_VDDIO",
+    "ll_new": 1.7216,
+    "ul_new": 1.7315
+  },
+  {
+    "item_name": "IIH_VBUS_OUT_SNS_P1",
+    "ll_new": -2.0547,
+    "ul_new": 2.0684
+  },
+  {
+    "item_name": "IIL_VBUS_OUT_SNS_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "CC1_P0_R_5P8V",
+    "ll_new": 5.6166,
+    "ul_new": 6.0182
+  },
+  {
+    "item_name": "CC1_P0_F_5P8V",
+    "ll_new": 5.3816,
+    "ul_new": 5.7758
+  },
+  {
+    "item_name": "CC1_P0_HYS_5P8V",
+    "ll_new": 0.2086,
+    "ul_new": 0.2688
+  },
+  {
+    "item_name": "CC2_P0_R_5P8V",
+    "ll_new": 5.6064,
+    "ul_new": 6.0298
+  },
+  {
+    "item_name": "CC2_P0_F_5P8V",
+    "ll_new": 5.3698,
+    "ul_new": 5.786
+  },
+  {
+    "item_name": "CC2_P0_HYS_5P8V",
+    "ll_new": 0.2112,
+    "ul_new": 0.2694
+  },
+  {
+    "item_name": "CC1_P1_R_5P8V",
+    "ll_new": 5.6163,
+    "ul_new": 6.0283
+  },
+  {
+    "item_name": "CC1_P1_F_5P8V",
+    "ll_new": 5.38,
+    "ul_new": 5.7841
+  },
+  {
+    "item_name": "CC1_P1_HYS_5P8V",
+    "ll_new": 0.2114,
+    "ul_new": 0.2691
+  },
+  {
+    "item_name": "CC2_P1_R_5P8V",
+    "ll_new": 5.6148,
+    "ul_new": 6.0214
+  },
+  {
+    "item_name": "CC2_P1_F_5P8V",
+    "ll_new": 5.3784,
+    "ul_new": 5.7779
+  },
+  {
+    "item_name": "CC2_P1_HYS_5P8V",
+    "ll_new": 0.2108,
+    "ul_new": 0.2691
+  },
+  {
+    "item_name": "CC1_P0_R_6V",
+    "ll_new": 5.8338,
+    "ul_new": 6.2443
+  },
+  {
+    "item_name": "CC1_P0_F_6V",
+    "ll_new": 5.597,
+    "ul_new": 6.001
+  },
+  {
+    "item_name": "CC1_P0_HYS_6V",
+    "ll_new": 0.2105,
+    "ul_new": 0.2696
+  },
+  {
+    "item_name": "CC2_P0_R_6V",
+    "ll_new": 5.8231,
+    "ul_new": 6.2543
+  },
+  {
+    "item_name": "CC2_P0_F_6V",
+    "ll_new": 5.5869,
+    "ul_new": 6.0105
+  },
+  {
+    "item_name": "CC2_P0_HYS_6V",
+    "ll_new": 0.2116,
+    "ul_new": 0.2684
+  },
+  {
+    "item_name": "CC1_P1_R_6V",
+    "ll_new": 5.8329,
+    "ul_new": 6.253
+  },
+  {
+    "item_name": "CC1_P1_F_6V",
+    "ll_new": 5.5969,
+    "ul_new": 6.0088
+  },
+  {
+    "item_name": "CC1_P1_HYS_6V",
+    "ll_new": 0.2114,
+    "ul_new": 0.2688
+  },
+  {
+    "item_name": "CC2_P1_R_6V",
+    "ll_new": 5.8311,
+    "ul_new": 6.2463
+  },
+  {
+    "item_name": "CC2_P1_F_6V",
+    "ll_new": 5.5952,
+    "ul_new": 6.0024
+  },
+  {
+    "item_name": "CC2_P1_HYS_6V",
+    "ll_new": 0.2117,
+    "ul_new": 0.2681
+  },
+  {
+    "item_name": "LKG_CC1_P0",
+    "ll_new": 3.3203,
+    "ul_new": 4.3049
+  },
+  {
+    "item_name": "LKG_CC2_P0",
+    "ll_new": 3.3192,
+    "ul_new": 4.3002
+  },
+  {
+    "item_name": "LKG_CC1_P1",
+    "ll_new": 3.324,
+    "ul_new": 4.3025
+  },
+  {
+    "item_name": "LKG_CC2_P1",
+    "ll_new": 3.3286,
+    "ul_new": 4.299
+  },
+  {
+    "item_name": "R_DIS_CC1_SYS_P0",
+    "ll_new": 38.4262,
+    "ul_new": 48.3034
+  },
+  {
+    "item_name": "R_DIS_CC2_SYS_P0",
+    "ll_new": 39.6913,
+    "ul_new": 49.1071
+  },
+  {
+    "item_name": "R_DIS_CC1_SYS_P1",
+    "ll_new": 38.0405,
+    "ul_new": 49.3907
+  },
+  {
+    "item_name": "R_DIS_CC2_SYS_P1",
+    "ll_new": 39.3347,
+    "ul_new": 49.9615
+  },
+  {
+    "item_name": "RDS_ON_CC1_P0",
+    "ll_new": 0.0047,
+    "ul_new": 5.1973
+  },
+  {
+    "item_name": "RDS_ON_CC2_P0",
+    "ll_new": 0.0867,
+    "ul_new": 5.0653
+  },
+  {
+    "item_name": "RDS_ON_CC1_P1",
+    "ll_new": 0.0261,
+    "ul_new": 5.9791
+  },
+  {
+    "item_name": "RDS_ON_CC2_P1",
+    "ll_new": 0.0547,
+    "ul_new": 5.5735
+  },
+  {
+    "item_name": "RDS_ON_VCONN1_P0",
+    "ll_new": 0.5034,
+    "ul_new": 0.5603
+  },
+  {
+    "item_name": "RDS_ON_VCONN2_P0",
+    "ll_new": 0.5273,
+    "ul_new": 0.5778
+  },
+  {
+    "item_name": "RDS_ON_VCONN1_P1",
+    "ll_new": 0.4896,
+    "ul_new": 0.541
+  },
+  {
+    "item_name": "RDS_ON_VCONN2_P1",
+    "ll_new": 0.5394,
+    "ul_new": 0.5912
+  },
+  {
+    "item_name": "R_DIS_SBU1_P0",
+    "ll_new": 39.2687,
+    "ul_new": 50.9863
+  },
+  {
+    "item_name": "R_DIS_SBU2_P0",
+    "ll_new": 40.0818,
+    "ul_new": 51.679
+  },
+  {
+    "item_name": "R_DIS_SBU1_P1",
+    "ll_new": 38.5503,
+    "ul_new": 51.8379
+  },
+  {
+    "item_name": "R_DIS_SBU2_P1",
+    "ll_new": 38.748,
+    "ul_new": 51.843
+  },
+  {
+    "item_name": "RDS_ON_SBU1_P0",
+    "ll_new": 4.0092,
+    "ul_new": 13.3142
+  },
+  {
+    "item_name": "RDS_ON_SBU2_P0",
+    "ll_new": 3.7626,
+    "ul_new": 13.2826
+  },
+  {
+    "item_name": "RDS_ON_SBU1_P1",
+    "ll_new": 4.1202,
+    "ul_new": 13.1954
+  },
+  {
+    "item_name": "RDS_ON_SBU2_P1",
+    "ll_new": 3.8947,
+    "ul_new": 13.1459
+  },
+  {
+    "item_name": "RDS_ON2_SBU1_P0",
+    "ll_new": 5.2096,
+    "ul_new": 10.8737
+  },
+  {
+    "item_name": "RDS_ON2_SBU2_P0",
+    "ll_new": 5.014,
+    "ul_new": 10.7696
+  },
+  {
+    "item_name": "RDS_ON2_SBU1_P1",
+    "ll_new": 5.2583,
+    "ul_new": 10.8354
+  },
+  {
+    "item_name": "RDS_ON2_SBU2_P1",
+    "ll_new": 5.0756,
+    "ul_new": 10.7249
+  },
+  {
+    "item_name": "RDS_2P0V_SBU1_OUT_P0",
+    "ll_new": 1.8137,
+    "ul_new": 2.3695
+  },
+  {
+    "item_name": "RDS_3P3V_SBU1_OUT_P0",
+    "ll_new": 1.8218,
+    "ul_new": 2.3659
+  },
+  {
+    "item_name": "RDS_2P0V_SBU2_OUT_P0",
+    "ll_new": 1.8173,
+    "ul_new": 2.3673
+  },
+  {
+    "item_name": "RDS_3P3V_SBU2_OUT_P0",
+    "ll_new": 1.8233,
+    "ul_new": 2.3696
+  },
+  {
+    "item_name": "RDS_2P0V_SBU1_OUT_P1",
+    "ll_new": 1.2091,
+    "ul_new": 2.9737
+  },
+  {
+    "item_name": "RDS_3P3V_SBU1_OUT_P1",
+    "ll_new": 1.7839,
+    "ul_new": 2.4075
+  },
+  {
+    "item_name": "RDS_2P0V_SBU2_OUT_P1",
+    "ll_new": 1.828,
+    "ul_new": 2.3632
+  },
+  {
+    "item_name": "RDS_3P3V_SBU2_OUT_P1",
+    "ll_new": 1.831,
+    "ul_new": 2.3663
+  },
+  {
+    "item_name": "SBU1_R_P0",
+    "ll_new": 4.0703,
+    "ul_new": 4.3686
+  },
+  {
+    "item_name": "SBU1_F_P0",
+    "ll_new": 3.82,
+    "ul_new": 4.1088
+  },
+  {
+    "item_name": "SBU1_HYS_P0",
+    "ll_new": 0.2187,
+    "ul_new": 0.2915
+  },
+  {
+    "item_name": "SBU2_R_P0",
+    "ll_new": 4.0705,
+    "ul_new": 4.3615
+  },
+  {
+    "item_name": "SBU2_F_P0",
+    "ll_new": 3.8175,
+    "ul_new": 4.1044
+  },
+  {
+    "item_name": "SBU2_HYS_P0",
+    "ll_new": 0.2287,
+    "ul_new": 0.2815
+  },
+  {
+    "item_name": "SBU1_R_P1",
+    "ll_new": 4.076,
+    "ul_new": 4.3647
+  },
+  {
+    "item_name": "SBU1_F_P1",
+    "ll_new": 3.823,
+    "ul_new": 4.1049
+  },
+  {
+    "item_name": "SBU1_HYS_P1",
+    "ll_new": 0.2288,
+    "ul_new": 0.2839
+  },
+  {
+    "item_name": "SBU2_R_P1",
+    "ll_new": 4.0681,
+    "ul_new": 4.3635
+  },
+  {
+    "item_name": "SBU2_F_P1",
+    "ll_new": 3.8163,
+    "ul_new": 4.1049
+  },
+  {
+    "item_name": "SBU2_HYS_P1",
+    "ll_new": 0.2271,
+    "ul_new": 0.2834
+  },
+  {
+    "item_name": "THSD0_FALL",
+    "ll_new": 457.787,
+    "ul_new": 499.201
+  },
+  {
+    "item_name": "THSD0_RISE",
+    "ll_new": 500.8348,
+    "ul_new": 542.4187
+  },
+  {
+    "item_name": "THSD1_FALL",
+    "ll_new": 459.6362,
+    "ul_new": 500.1269
+  },
+  {
+    "item_name": "THSD1_RISE",
+    "ll_new": 502.7428,
+    "ul_new": 543.2432
+  },
+  {
+    "item_name": "THSD0_ot_vptat",
+    "ll_new": 689.2054,
+    "ul_new": 697.9262
+  },
+  {
+    "item_name": "THSD1_ot_vptat",
+    "ll_new": 689.4232,
+    "ul_new": 697.7934
+  },
+  {
+    "item_name": "RPD1_P0_RD_ON",
+    "ll_new": 4.4955,
+    "ul_new": 5.1963
+  },
+  {
+    "item_name": "RPD1_P1_RD_ON",
+    "ll_new": 4.523,
+    "ul_new": 5.1706
+  },
+  {
+    "item_name": "RPD2_P0_RD_ON",
+    "ll_new": 4.5017,
+    "ul_new": 5.1962
+  },
+  {
+    "item_name": "RPD2_P1_RD_ON",
+    "ll_new": 4.5232,
+    "ul_new": 5.1758
+  },
+  {
+    "item_name": "RPD1_P0_RD_OFF_LEAK",
+    "ll_new": 0.1123,
+    "ul_new": 0.1668
+  },
+  {
+    "item_name": "RPD1_P1_RD_OFF_LEAK",
+    "ll_new": 0.1126,
+    "ul_new": 0.1579
+  },
+  {
+    "item_name": "RPD2_P0_RD_OFF_LEAK",
+    "ll_new": 0.113,
+    "ul_new": 0.1595
+  },
+  {
+    "item_name": "RPD2_P1_RD_OFF_LEAK",
+    "ll_new": 0.1123,
+    "ul_new": 0.1668
+  },
+  {
+    "item_name": "TR_SS_SRC_P0",
+    "ll_new": 0.4274,
+    "ul_new": 1.9308
+  },
+  {
+    "item_name": "TR_SS_SRC_P1",
+    "ll_new": 0.4132,
+    "ul_new": 1.9126
+  },
+  {
+    "item_name": "TR_VCONN1_P0",
+    "ll_new": 0.6765,
+    "ul_new": 1.964
+  },
+  {
+    "item_name": "TR_VCONN2_P0",
+    "ll_new": 0.6804,
+    "ul_new": 1.9514
+  },
+  {
+    "item_name": "TR_VCONN1_P1",
+    "ll_new": 0.686,
+    "ul_new": 1.9462
+  },
+  {
+    "item_name": "TR_VCONN2_P1",
+    "ll_new": 0.6914,
+    "ul_new": 1.9664
+  },
+  {
+    "item_name": "VBUS_P0",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "VBUS_P1",
+    "ll_new": -1,
+    "ul_new": 1
+  },
+  {
+    "item_name": "CC_P0",
+    "ll_new": -1,
+    "ul_new": 1
+  },
+  {
+    "item_name": "CC_P1",
+    "ll_new": -1,
+    "ul_new": 1
+  },
+  {
+    "item_name": "SBU_P0",
+    "ll_new": -2,
+    "ul_new": 2
+  },
+  {
+    "item_name": "SBU_P1",
+    "ll_new": -2,
+    "ul_new": 2
+  },
+  {
+    "item_name": "VBUS_P0_RATIO",
+    "ll_new": 5.687,
+    "ul_new": 5.7871
+  },
+  {
+    "item_name": "VBUS_P1_RATIO",
+    "ll_new": 5.6848,
+    "ul_new": 5.7891
+  },
+  {
+    "item_name": "V5V_DIV_5P5_RATIO",
+    "ll_new": 32.8943,
+    "ul_new": 33.294
+  },
+  {
+    "item_name": "SRC_P0_1P4_RATIO",
+    "ll_new": 41.3345,
+    "ul_new": 48.842
+  },
+  {
+    "item_name": "SRC_P1_1P4_RATIO",
+    "ll_new": 41.6411,
+    "ul_new": 49.1503
+  },
+  {
+    "item_name": "PULLUP_SCL_R",
+    "ll_new": 1.9509,
+    "ul_new": 2.2971
+  },
+  {
+    "item_name": "PULLUP_SDA_R",
+    "ll_new": 1.9649,
+    "ul_new": 2.2543
+  },
+  {
+    "item_name": "AMR_PST2_VBUS_P0",
+    "ll_new": 646.0022,
+    "ul_new": 745.0379
+  },
+  {
+    "item_name": "AMR_PST2_VBUS_P1",
+    "ll_new": 645.1618,
+    "ul_new": 744.3155
+  },
+  {
+    "item_name": "AMR_PST2_SBU1_P0",
+    "ll_new": 2.0256,
+    "ul_new": 2.6793
+  },
+  {
+    "item_name": "AMR_PST2_SBU1_P1",
+    "ll_new": 2.0189,
+    "ul_new": 2.6794
+  },
+  {
+    "item_name": "AMR_PST2_SBU2_P0",
+    "ll_new": 2.0252,
+    "ul_new": 2.6666
+  },
+  {
+    "item_name": "AMR_PST2_SBU2_P1",
+    "ll_new": 2.0337,
+    "ul_new": 2.652
+  },
+  {
+    "item_name": "AMR_PST2_VBUS_OUT_SNS_P0",
+    "ll_new": 3.1412,
+    "ul_new": 4.5246
+  },
+  {
+    "item_name": "AMR_PST2_VBUS_OUT_SNS_P1",
+    "ll_new": 3.1558,
+    "ul_new": 4.5222
+  },
+  {
+    "item_name": "AMR_PST2_CC1_P0",
+    "ll_new": 5.0514,
+    "ul_new": 6.6377
+  },
+  {
+    "item_name": "AMR_PST2_CC2_P0",
+    "ll_new": 5.0915,
+    "ul_new": 6.5812
+  },
+  {
+    "item_name": "AMR_PST2_CC1_P1",
+    "ll_new": 5.0549,
+    "ul_new": 6.6219
+  },
+  {
+    "item_name": "AMR_PST2_CC2_P1",
+    "ll_new": 5.0983,
+    "ul_new": 6.5711
+  },
+  {
+    "item_name": "AMR_PST2_CESD",
+    "ll_new": -0.3568,
+    "ul_new": 0.3583
+  },
+  {
+    "item_name": "AMR_PST2_RPD1_P0",
+    "ll_new": 958.5095,
+    "ul_new": 1105.3884
+  },
+  {
+    "item_name": "AMR_PST2_RPD2_P0",
+    "ll_new": 958.5532,
+    "ul_new": 1103.9919
+  },
+  {
+    "item_name": "AMR_PST2_RPD1_P1",
+    "ll_new": 963.611,
+    "ul_new": 1099.8217
+  },
+  {
+    "item_name": "AMR_PST2_RPD2_P1",
+    "ll_new": 962.5976,
+    "ul_new": 1099.6864
+  },
+  {
+    "item_name": "AMR_DELTA2_VBUS_P0",
+    "ll_new": -58.9621,
+    "ul_new": 75.7687
+  },
+  {
+    "item_name": "AMR_DELTA2_VBUS_P1",
+    "ll_new": -59.3913,
+    "ul_new": 74.7979
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU1_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU1_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU2_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU2_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_VBUS_OUT_SNS_P0",
+    "ll_new": -0.2828,
+    "ul_new": 0.3014
+  },
+  {
+    "item_name": "AMR_DELTA2_VBUS_OUT_SNS_P1",
+    "ll_new": -0.2843,
+    "ul_new": 0.2987
+  },
+  {
+    "item_name": "AMR_DELTA2_CC1_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_CC2_P0",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_CC1_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_CC2_P1",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_CESD",
+    "ll_new": -0.1,
+    "ul_new": 1.1193
+  },
+  {
+    "item_name": "AMR_DELTA2_RPD1_P0",
+    "ll_new": -0.8832,
+    "ul_new": 0.2638
+  },
+  {
+    "item_name": "AMR_DELTA2_RPD2_P0",
+    "ll_new": -1.0269,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_DELTA2_RPD1_P1",
+    "ll_new": -0.8864,
+    "ul_new": 0.1878
+  },
+  {
+    "item_name": "AMR_DELTA2_RPD2_P1",
+    "ll_new": -1.1302,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "AMR_PST2_CC2_SYS_P1",
+    "ll_new": 4.066,
+    "ul_new": 7.6135
+  },
+  {
+    "item_name": "AMR_PST2_CC1_SYS_P0",
+    "ll_new": 4.2992,
+    "ul_new": 7.8499
+  },
+  {
+    "item_name": "AMR_PST2_CC2_SYS_P0",
+    "ll_new": 4.052,
+    "ul_new": 7.6174
+  },
+  {
+    "item_name": "AMR_PST2_CC1_SYS_P1",
+    "ll_new": 4.3177,
+    "ul_new": 7.8186
+  },
+  {
+    "item_name": "AMR_PST2_SBU1_OUT_P0",
+    "ll_new": 0.2099,
+    "ul_new": 2.1418
+  },
+  {
+    "item_name": "AMR_PST2_SBU1_OUT_P1",
+    "ll_new": 0.2463,
+    "ul_new": 2.1099
+  },
+  {
+    "item_name": "AMR_PST2_SBU2_OUT_P0",
+    "ll_new": 0.8399,
+    "ul_new": 1.8395
+  },
+  {
+    "item_name": "AMR_PST2_SBU2_OUT_P1",
+    "ll_new": 0.8797,
+    "ul_new": 1.7965
+  },
+  {
+    "item_name": "AMR_PST2_V5V",
+    "ll_new": 2.5605,
+    "ul_new": 3.1479
+  },
+  {
+    "item_name": "AMR_PST2_SCL",
+    "ll_new": 13.6402,
+    "ul_new": 21.3433
+  },
+  {
+    "item_name": "AMR_PST2_FRS_EN_P0",
+    "ll_new": 1.7766,
+    "ul_new": 3.3607
+  },
+  {
+    "item_name": "AMR_PST2_FRS_EN_P1",
+    "ll_new": 1.8112,
+    "ul_new": 3.3357
+  },
+  {
+    "item_name": "AMR_PST2_INTB",
+    "ll_new": 133.6327,
+    "ul_new": 154.5475
+  },
+  {
+    "item_name": "AMR_PST2_LDO3V3",
+    "ll_new": -568.7593,
+    "ul_new": 2179.2139
+  },
+  {
+    "item_name": "AMR_PST2_VIN_3V3",
+    "ll_new": 531.8876,
+    "ul_new": 620.2638
+  },
+  {
+    "item_name": "AMR_PST2_VDDIO",
+    "ll_new": -1.0046,
+    "ul_new": 0.862
+  },
+  {
+    "item_name": "AMR_PST2_PA_20V5A_OFF",
+    "ll_new": 1.4795,
+    "ul_new": 4.0845
+  },
+  {
+    "item_name": "AMR_PST2_PB_20V5A_OFF",
+    "ll_new": 1.4846,
+    "ul_new": 4.0727
+  },
+  {
+    "item_name": "AMR_PST2_VBUS_DIV_P0",
+    "ll_new": 2093.5485,
+    "ul_new": 2417.0065
+  },
+  {
+    "item_name": "AMR_PST2_VBUS_DIV_P1",
+    "ll_new": 2095.7164,
+    "ul_new": 2425.8802
+  },
+  {
+    "item_name": "AMR_PST2_SRC_CUR_P0",
+    "ll_new": 316.8873,
+    "ul_new": 384.0654
+  },
+  {
+    "item_name": "AMR_PST2_SRC_CUR_P1",
+    "ll_new": 316.6133,
+    "ul_new": 384.6964
+  },
+  {
+    "item_name": "AMR_PST2_SBU_OVP_P1",
+    "ll_new": 407.2328,
+    "ul_new": 495.4062
+  },
+  {
+    "item_name": "AMR_PST2_SBU_OVP_P0",
+    "ll_new": 409.6829,
+    "ul_new": 499.1811
+  },
+  {
+    "item_name": "AMR_PST2_V5V_DIV",
+    "ll_new": 441.2732,
+    "ul_new": 540.8879
+  },
+  {
+    "item_name": "AMR_DELTA2_CC2_SYS_P1",
+    "ll_new": -1.8463,
+    "ul_new": 0.2722
+  },
+  {
+    "item_name": "AMR_DELTA2_CC1_SYS_P0",
+    "ll_new": -1.8688,
+    "ul_new": 0.3073
+  },
+  {
+    "item_name": "AMR_DELTA2_CC2_SYS_P0",
+    "ll_new": -1.8642,
+    "ul_new": 0.2725
+  },
+  {
+    "item_name": "AMR_DELTA2_CC1_SYS_P1",
+    "ll_new": -1.8341,
+    "ul_new": 0.2748
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU1_OUT_P0",
+    "ll_new": -0.6691,
+    "ul_new": 0.64
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU1_OUT_P1",
+    "ll_new": -0.6363,
+    "ul_new": 0.6155
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU2_OUT_P0",
+    "ll_new": -0.6794,
+    "ul_new": 0.6533
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU2_OUT_P1",
+    "ll_new": -0.6678,
+    "ul_new": 0.6386
+  },
+  {
+    "item_name": "AMR_DELTA2_V5V",
+    "ll_new": -0.1,
+    "ul_new": 0.1138
+  },
+  {
+    "item_name": "AMR_DELTA2_SCL",
+    "ll_new": -1.541,
+    "ul_new": 0.9651
+  },
+  {
+    "item_name": "AMR_DELTA2_FRS_EN_P0",
+    "ll_new": -0.5405,
+    "ul_new": 0.5362
+  },
+  {
+    "item_name": "AMR_DELTA2_FRS_EN_P1",
+    "ll_new": -0.5053,
+    "ul_new": 0.5041
+  },
+  {
+    "item_name": "AMR_DELTA2_INTB",
+    "ll_new": -0.494,
+    "ul_new": 0.6072
+  },
+  {
+    "item_name": "AMR_DELTA2_LDO3V3",
+    "ll_new": -1515.514,
+    "ul_new": 1212.5546
+  },
+  {
+    "item_name": "AMR_DELTA2_VIN_3V3",
+    "ll_new": -68.8491,
+    "ul_new": 15.8472
+  },
+  {
+    "item_name": "AMR_DELTA2_VDDIO",
+    "ll_new": -0.5239,
+    "ul_new": 0.5442
+  },
+  {
+    "item_name": "AMR_DELTA2_PA_20V5A_OFF",
+    "ll_new": -0.5522,
+    "ul_new": 0.5378
+  },
+  {
+    "item_name": "AMR_DELTA2_PB_20V5A_OFF",
+    "ll_new": -0.5102,
+    "ul_new": 0.4922
+  },
+  {
+    "item_name": "AMR_DELTA2_VBUS_DIV_P0",
+    "ll_new": -0.6918,
+    "ul_new": 2.7564
+  },
+  {
+    "item_name": "AMR_DELTA2_VBUS_DIV_P1",
+    "ll_new": -0.7215,
+    "ul_new": 2.622
+  },
+  {
+    "item_name": "AMR_DELTA2_SRC_CUR_P0",
+    "ll_new": -0.6231,
+    "ul_new": 0.4927
+  },
+  {
+    "item_name": "AMR_DELTA2_SRC_CUR_P1",
+    "ll_new": -0.5582,
+    "ul_new": 0.4489
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU_OVP_P1",
+    "ll_new": -0.6447,
+    "ul_new": 1.1251
+  },
+  {
+    "item_name": "AMR_DELTA2_SBU_OVP_P0",
+    "ll_new": -0.627,
+    "ul_new": 1.1432
+  },
+  {
+    "item_name": "AMR_DELTA2_V5V_DIV",
+    "ll_new": -7.8157,
+    "ul_new": 7.467
+  },
+  {
+    "item_name": "AMR_PST2_SNK_CTL_P0",
+    "ll_new": 9.4781,
+    "ul_new": 18.6982
+  },
+  {
+    "item_name": "AMR_PST2_SNK_CTL_P1",
+    "ll_new": 9.5468,
+    "ul_new": 18.7349
+  },
+  {
+    "item_name": "AMR_DELTA2_SNK_CTL_P0",
+    "ll_new": -2.8809,
+    "ul_new": 2.4574
+  },
+  {
+    "item_name": "AMR_DELTA2_SNK_CTL_P1",
+    "ll_new": -2.853,
+    "ul_new": 2.5039
+  },
+  {
+    "item_name": "P2P_VBUS_P2",
+    "ll_new": 2.3324,
+    "ul_new": 2.6111
+  },
+  {
+    "item_name": "P2P_CC1_P2",
+    "ll_new": 0.2233,
+    "ul_new": 0.2895
+  },
+  {
+    "item_name": "P2P_CC2_P2",
+    "ll_new": 0.2239,
+    "ul_new": 0.2897
+  },
+  {
+    "item_name": "P2P_SBU1_P2",
+    "ll_new": 0.115,
+    "ul_new": 0.1494
+  },
+  {
+    "item_name": "P2P_SBU2_P2",
+    "ll_new": 0.1154,
+    "ul_new": 0.1498
+  },
+  {
+    "item_name": "P2P_SBU_OVP_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_FRS_EN_P2",
+    "ll_new": 0.227,
+    "ul_new": 0.2973
+  },
+  {
+    "item_name": "P2P_SBU1_OUT_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_PA_20V5A_OFF3",
+    "ll_new": 0.2261,
+    "ul_new": 0.2957
+  },
+  {
+    "item_name": "P2P_VBUS_DIV_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC1_SYS_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC2_SYS_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SRC_CUR_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VDDIO3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_V5V_DIV4",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SNK_CTL_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SBU2_OUT_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VBUS_OUT_SENS_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VBUS_P3",
+    "ll_new": 2.2619,
+    "ul_new": 2.5283
+  },
+  {
+    "item_name": "P2P_CC1_P3",
+    "ll_new": 0.2239,
+    "ul_new": 0.2891
+  },
+  {
+    "item_name": "P2P_CC2_P3",
+    "ll_new": 0.2238,
+    "ul_new": 0.2893
+  },
+  {
+    "item_name": "P2P_SBU1_P3",
+    "ll_new": 0.1151,
+    "ul_new": 0.1489
+  },
+  {
+    "item_name": "P2P_SBU2_P3",
+    "ll_new": 0.1154,
+    "ul_new": 0.1493
+  },
+  {
+    "item_name": "P2P_SBU_OVP_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_FRS_EN_P3",
+    "ll_new": 0.2276,
+    "ul_new": 0.2967
+  },
+  {
+    "item_name": "P2P_SBU1_OUT_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_PB_20V5A_OFF4",
+    "ll_new": 0.2263,
+    "ul_new": 0.2942
+  },
+  {
+    "item_name": "P2P_VBUS_DIV_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC1_SYS_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_CC2_SYS_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SRC_CUR_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SNK_CTL_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SBU2_OUT_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VBUS_OUT_SENS_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_VIN_3V4",
+    "ll_new": 0.116,
+    "ul_new": 0.192
+  },
+  {
+    "item_name": "P2P_CESD5",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_SDA6",
+    "ll_new": 0.2384,
+    "ul_new": 0.3307
+  },
+  {
+    "item_name": "P2P_SCL7",
+    "ll_new": 0.3834,
+    "ul_new": 0.4803
+  },
+  {
+    "item_name": "P2P_INTB8",
+    "ll_new": 0.2431,
+    "ul_new": 0.3163
+  },
+  {
+    "item_name": "P2P_LDO3V4",
+    "ll_new": 0.1148,
+    "ul_new": 0.2124
+  },
+  {
+    "item_name": "P2P_V5V5",
+    "ll_new": -0.1,
+    "ul_new": 0.1182
+  },
+  {
+    "item_name": "P2P_RPD1_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_RPD2_P2",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_RPD1_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "P2P_RPD2_P3",
+    "ll_new": -0.1,
+    "ul_new": 0.1
+  },
+  {
+    "item_name": "OS_SHORT_PST",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "OS_SOME_OPEN_PST",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "OS_ALL_OPEN_PST",
+    "ll_new": 0,
+    "ul_new": 0
+  },
+  {
+    "item_name": "OS_VBUS_P0_PST",
+    "ll_new": -0.5855,
+    "ul_new": -0.5753
+  },
+  {
+    "item_name": "OS_CC1_P0_PST",
+    "ll_new": -0.6238,
+    "ul_new": -0.6215
+  },
+  {
+    "item_name": "OS_CC2_P0_PST",
+    "ll_new": -0.6238,
+    "ul_new": -0.6215
+  },
+  {
+    "item_name": "OS_SBU1_P0_PST",
+    "ll_new": -0.6242,
+    "ul_new": -0.6219
+  },
+  {
+    "item_name": "OS_SBU2_P0_PST",
+    "ll_new": -0.6241,
+    "ul_new": -0.6219
+  },
+  {
+    "item_name": "OS_SBU_OVP_P0_PST",
+    "ll_new": -0.6459,
+    "ul_new": -0.5978
+  },
+  {
+    "item_name": "OS_FRS_EN_P0_PST",
+    "ll_new": -0.6699,
+    "ul_new": -0.6241
+  },
+  {
+    "item_name": "OS_SBU1_OUT_P0_PST",
+    "ll_new": -0.6317,
+    "ul_new": -0.5932
+  },
+  {
+    "item_name": "OS_PA_20V5A_OFF_PST",
+    "ll_new": -0.6697,
+    "ul_new": -0.6242
+  },
+  {
+    "item_name": "OS_VBUS_DIV_P0_PST",
+    "ll_new": -0.67,
+    "ul_new": -0.6242
+  },
+  {
+    "item_name": "OS_CC1_SYS_P0_PST",
+    "ll_new": -0.6314,
+    "ul_new": -0.593
+  },
+  {
+    "item_name": "OS_CC2_SYS_P0_PST",
+    "ll_new": -0.6361,
+    "ul_new": -0.595
+  },
+  {
+    "item_name": "OS_SRC_CUR_P0_PST",
+    "ll_new": -0.6688,
+    "ul_new": -0.6231
+  },
+  {
+    "item_name": "OS_VDDIO_PST",
+    "ll_new": -0.6454,
+    "ul_new": -0.5976
+  },
+  {
+    "item_name": "OS_V5V_DIV_PST",
+    "ll_new": -0.6707,
+    "ul_new": -0.6247
+  },
+  {
+    "item_name": "OS_SNK_CTL_P0_PST",
+    "ll_new": -0.6973,
+    "ul_new": -0.501
+  },
+  {
+    "item_name": "OS_SBU2_OUT_P0_PST",
+    "ll_new": -0.6416,
+    "ul_new": -0.5969
+  },
+  {
+    "item_name": "OS_VBUS_OUT_SENS_P0_PST",
+    "ll_new": -0.6968,
+    "ul_new": -0.5077
+  },
+  {
+    "item_name": "OS_VBUS_P1_PST",
+    "ll_new": -0.5793,
+    "ul_new": -0.5689
+  },
+  {
+    "item_name": "OS_CC1_P1_PST",
+    "ll_new": -0.6238,
+    "ul_new": -0.6215
+  },
+  {
+    "item_name": "OS_CC2_P1_PST",
+    "ll_new": -0.6237,
+    "ul_new": -0.6215
+  },
+  {
+    "item_name": "OS_SBU1_P1_PST",
+    "ll_new": -0.6242,
+    "ul_new": -0.622
+  },
+  {
+    "item_name": "OS_SBU2_P1_PST",
+    "ll_new": -0.6241,
+    "ul_new": -0.6219
+  },
+  {
+    "item_name": "OS_SBU_OVP_P1_PST",
+    "ll_new": -0.6458,
+    "ul_new": -0.5976
+  },
+  {
+    "item_name": "OS_FRS_EN_P1_PST",
+    "ll_new": -0.6696,
+    "ul_new": -0.6242
+  },
+  {
+    "item_name": "OS_SBU1_OUT_P1_PST",
+    "ll_new": -0.6317,
+    "ul_new": -0.5928
+  },
+  {
+    "item_name": "OS_PB_20V5A_OFF_PST",
+    "ll_new": -0.6695,
+    "ul_new": -0.6243
+  },
+  {
+    "item_name": "OS_VBUS_DIV_P1_PST",
+    "ll_new": -0.67,
+    "ul_new": -0.6239
+  },
+  {
+    "item_name": "OS_CC1_SYS_P1_PST",
+    "ll_new": -0.6315,
+    "ul_new": -0.5926
+  },
+  {
+    "item_name": "OS_CC2_SYS_P1_PST",
+    "ll_new": -0.6321,
+    "ul_new": -0.5928
+  },
+  {
+    "item_name": "OS_SRC_CUR_P1_PST",
+    "ll_new": -0.6688,
+    "ul_new": -0.623
+  },
+  {
+    "item_name": "OS_SNK_CTL_P1_PST",
+    "ll_new": -0.6936,
+    "ul_new": -0.5046
+  },
+  {
+    "item_name": "OS_SBU2_OUT_P1_PST",
+    "ll_new": -0.6399,
+    "ul_new": -0.5961
+  },
+  {
+    "item_name": "OS_VBUS_OUT_SENS_P1_PST",
+    "ll_new": -0.6945,
+    "ul_new": -0.5093
+  },
+  {
+    "item_name": "OS_VIN_3V3_PST",
+    "ll_new": -0.644,
+    "ul_new": -0.5966
+  },
+  {
+    "item_name": "OS_CESD_PST",
+    "ll_new": -0.5711,
+    "ul_new": -0.3412
+  },
+  {
+    "item_name": "OS_SDA_PST",
+    "ll_new": -0.7034,
+    "ul_new": -0.669
+  },
+  {
+    "item_name": "OS_SCL_PST",
+    "ll_new": -0.663,
+    "ul_new": -0.6182
+  },
+  {
+    "item_name": "OS_INTB_PST",
+    "ll_new": -0.7053,
+    "ul_new": -0.6444
+  },
+  {
+    "item_name": "OS_LDO3V3_PST",
+    "ll_new": -0.5478,
+    "ul_new": -0.5354
+  },
+  {
+    "item_name": "OS_V5V_PST",
+    "ll_new": -0.5593,
+    "ul_new": -0.5393
+  },
+  {
+    "item_name": "OS_RPD1_P0_PST",
+    "ll_new": -0.6463,
+    "ul_new": -0.6327
+  },
+  {
+    "item_name": "OS_RPD2_P0_PST",
+    "ll_new": -0.6466,
+    "ul_new": -0.6335
+  },
+  {
+    "item_name": "OS_RPD1_P1_PST",
+    "ll_new": -0.6474,
+    "ul_new": -0.6356
+  },
+  {
+    "item_name": "OS_RPD2_P1_PST",
+    "ll_new": -0.6462,
+    "ul_new": -0.6338
+  }
+]
